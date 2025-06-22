@@ -11,6 +11,14 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
+// Log the config to the console for debugging purposes.
+// This will appear in the server terminal and the browser console.
+console.log("Firebase config loaded:", firebaseConfig);
+
+if (!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('your-api-key')) {
+    console.error("ERROR: Firebase API Key appears to be missing or is still using the placeholder value. Please check your .env file and ensure it is populated with your actual Firebase project credentials.");
+}
+
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
