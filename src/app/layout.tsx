@@ -1,7 +1,7 @@
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
-import dynamic from 'next/dynamic';
+import ClientAuthProvider from '@/components/ClientAuthProvider';
 
 export const metadata: Metadata = {
   title: 'Lekha-Jokha',
@@ -25,16 +25,6 @@ const MissingFirebaseConfig = () => (
   </div>
 );
 
-const AuthProvider = dynamic(() => import('@/components/AuthProvider').then((mod) => mod.AuthProvider), {
-  ssr: false,
-  loading: () => (
-    <div className="flex items-center justify-center min-h-screen bg-background">
-      <div className="w-16 h-16 border-4 border-primary border-solid border-t-transparent rounded-full animate-spin"></div>
-    </div>
-  ),
-});
-
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -51,9 +41,9 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         {isFirebaseConfigured ? (
-          <AuthProvider>
+          <ClientAuthProvider>
             {children}
-          </AuthProvider>
+          </ClientAuthProvider>
         ) : (
           <MissingFirebaseConfig />
         )}
