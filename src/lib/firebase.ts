@@ -11,11 +11,8 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-// Check for missing configuration. A more user-friendly error is shown in layout.tsx.
-if (!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('your-api-key')) {
-    console.error("Firebase configuration is missing or incomplete. Please check your .env file.");
-}
-
+// The check in layout.tsx will show a user-friendly error page 
+// and prevent the app from trying to initialize firebase with invalid credentials.
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
