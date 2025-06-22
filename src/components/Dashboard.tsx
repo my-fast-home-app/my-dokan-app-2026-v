@@ -13,6 +13,7 @@ import { PlusCircle, User, Users, Wallet, Search } from 'lucide-react';
 import CustomerForm from './CustomerForm';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from './ui/skeleton';
+import { formatCurrency } from '@/lib/utils';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -55,10 +56,6 @@ export default function Dashboard() {
       monthlyIncome,
     }
   }, [customers]);
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'BDT', minimumFractionDigits: 0 }).format(amount);
-  }
 
   return (
     <div className="flex flex-col min-h-screen bg-background">

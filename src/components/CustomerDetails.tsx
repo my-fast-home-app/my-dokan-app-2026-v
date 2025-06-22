@@ -29,10 +29,7 @@ import WorkForm from './WorkForm';
 import PaymentForm from './PaymentForm';
 import ReminderGenerator from './ReminderGenerator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
-
-const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'BDT', minimumFractionDigits: 0 }).format(amount);
-}
+import { formatCurrency } from '@/lib/utils';
 
 export default function CustomerDetails({ customerId }: { customerId: string }) {
   const { user } = useAuth();
