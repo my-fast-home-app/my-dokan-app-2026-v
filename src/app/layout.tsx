@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import ClientAuthProvider from '@/components/ClientAuthProvider';
+import { AlertTriangle } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Lekha-Jokha',
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
 const MissingFirebaseConfig = () => (
   <div className="flex flex-col items-center justify-center min-h-screen bg-background p-8">
     <div className="max-w-2xl text-center bg-card p-8 rounded-lg shadow-2xl border border-destructive">
+      <AlertTriangle className="w-12 h-12 text-destructive mx-auto mb-4" />
       <h1 className="text-3xl font-bold text-destructive mb-4">Firebase Configuration Error</h1>
       <p className="text-lg mb-4">
         Your Firebase API key is missing or is still using the placeholder value. The application cannot start without valid credentials.
