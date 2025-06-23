@@ -11,10 +11,10 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-// The check in layout.tsx will show a user-friendly error page 
-// and prevent the app from trying to initialize firebase with invalid credentials.
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const auth = getAuth(app);
+const isFirebaseConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes('your-api-key');
+
+const app = isFirebaseConfigured ? (getApps().length ? getApp() : initializeApp(firebaseConfig)) : null;
+const db = app ? getFirestore(app) : null;
+const auth = app ? getAuth(app) : null;
 
 export { app, db, auth };

@@ -19,6 +19,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const router = useRouter();
 
   useEffect(() => {
+    if (!auth) {
+      setLoading(false);
+      return;
+    }
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setUser(user);
       setLoading(false);
@@ -27,15 +31,18 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   useEffect(() => {
+    if (!auth) {
+      return;
+    }
     if (!loading && !user && pathname !== '/login') {
       router.push('/login');
     }
     if (!loading && user && pathname === '/login') {
       router.push('/');
     }
-  }, [user, loading, pathname, router]);
+  }, [user, loading, pathname, router, auth]);
 
-  if (loading || (!user && pathname !== '/login')) {
+  if (loading || (!user && pathname !== '/login' && !!auth)) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background">
         <div className="w-16 h-16 border-4 border-primary border-solid border-t-transparent rounded-full animate-spin"></div>
