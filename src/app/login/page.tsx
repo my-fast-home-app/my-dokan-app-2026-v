@@ -12,8 +12,8 @@ import { useToast } from '@/hooks/use-toast';
 import { BookCopy } from 'lucide-react';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('admin@gmail.com');
-  const [password, setPassword] = useState('Bangla@123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
