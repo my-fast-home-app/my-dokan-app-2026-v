@@ -2,7 +2,7 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import ClientAuthProvider from '@/components/ClientAuthProvider';
-import { AlertTriangle } from 'lucide-react';
+import { FileKey2 } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Lekha-Jokha',
@@ -10,18 +10,25 @@ export const metadata: Metadata = {
 };
 
 const MissingFirebaseConfig = () => (
-  <div className="flex flex-col items-center justify-center min-h-screen bg-background p-8">
-    <div className="max-w-2xl text-center bg-card p-8 rounded-lg shadow-2xl border border-destructive">
-      <AlertTriangle className="w-12 h-12 text-destructive mx-auto mb-4" />
-      <h1 className="text-3xl font-bold text-destructive mb-4">Firebase Configuration Error</h1>
-      <p className="text-lg mb-4">
-        Your Firebase API key is missing or is still using the placeholder value. The application cannot start without valid credentials.
+    <div className="flex flex-col items-center justify-center min-h-screen bg-muted/40 p-4 sm:p-8">
+    <div className="w-full max-w-2xl text-center bg-card p-6 sm:p-8 rounded-xl shadow-2xl border-2 border-primary/50">
+      <FileKey2 className="w-16 h-16 text-primary mx-auto mb-5" />
+      <h1 className="text-2xl sm:text-3xl font-bold text-primary mb-3">Action Required: Configure Firebase</h1>
+      <p className="text-base sm:text-lg text-foreground/80 mb-6">
+        This application requires a connection to a Firebase project to function.
       </p>
-      <p className="text-base mb-6">
-        Please open the <code className="bg-muted px-2 py-1 rounded-md text-sm font-mono">.env</code> file in the root of your project and replace the placeholder values with your actual Firebase project credentials.
-      </p>
-      <p className="text-sm text-muted-foreground">
-        You can find these credentials in your Firebase project settings under "General" &gt; "Your apps" &gt; "SDK setup and configuration".
+      <div className="text-left bg-muted p-4 rounded-lg border">
+         <p className="text-base font-semibold mb-3">Please follow these steps:</p>
+         <ol className="list-decimal list-inside space-y-2 text-foreground/90">
+            <li>
+                In the file explorer, open the file named: <br/>
+                <code className="bg-background px-3 py-1.5 rounded-md text-base font-mono my-1 inline-block border">.env</code>
+            </li>
+            <li>Replace the placeholder values with your actual Firebase project credentials.</li>
+         </ol>
+      </div>
+      <p className="text-xs text-muted-foreground mt-6">
+        You can find your credentials in the Firebase Console: <br/> Project Settings &gt; General &gt; Your apps &gt; SDK setup and configuration.
       </p>
     </div>
   </div>

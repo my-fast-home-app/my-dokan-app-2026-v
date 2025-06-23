@@ -63,7 +63,7 @@ export default function LoginPage() {
         <CardHeader className="text-center">
           <div className="flex justify-center items-center gap-2 mb-4">
             <BookCopy className="w-8 h-8 text-primary" />
-            <h1 className="text-3xl font-bold font-headline">Lekha-Jokha</h1>
+            <h1 className="text-3xl font-bold font-headline">Dokan Shisab</h1>
           </div>
           <CardTitle className="text-2xl">{isLogin ? 'Welcome Back!' : 'Create an Account'}</CardTitle>
           <CardDescription>{isLogin ? 'Sign in to continue to your dashboard.' : 'Sign up to get started.'}</CardDescription>
