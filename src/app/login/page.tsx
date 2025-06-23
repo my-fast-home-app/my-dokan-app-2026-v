@@ -23,6 +23,7 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     try {
+      if (!auth) throw new Error("Firebase Auth is not initialized.");
       if (isLogin) {
         await signInWithEmailAndPassword(auth, email, password);
       } else {
@@ -30,9 +31,33 @@ export default function LoginPage() {
       }
       router.push('/');
     } catch (error: any) {
+      let description = "An unexpected error occurred. Please try again.";
+      
+      switch (error.code) {
+        case 'auth/user-not-found':
+        case 'auth/invalid-credential':
+          description = 'Invalid email or password. Please check your credentials or sign up.';
+          break;
+        case 'auth/wrong-password':
+          description = 'Incorrect password. Please try again.';
+          break;
+        case 'auth/email-already-in-use':
+          description = 'An account with this email already exists. Please sign in.';
+          break;
+        case 'auth/operation-not-allowed':
+          description = 'Email/Password sign-in is not enabled. Please enable it in your Firebase console.';
+          break;
+        case 'auth/weak-password':
+          description = 'The password is too weak. Please use a stronger password.';
+          break;
+        default:
+          description = error.message;
+          break;
+      }
+
       toast({
         title: 'Authentication Error',
-        description: error.message,
+        description: description,
         variant: 'destructive',
       });
     } finally {
@@ -44,12 +69,27 @@ export default function LoginPage() {
     setLoading(true);
     const provider = new GoogleAuthProvider();
     try {
+      if (!auth) throw new Error("Firebase Auth is not initialized.");
       await signInWithPopup(auth, provider);
       router.push('/');
     } catch (error: any) {
+       let description = "An unexpected error occurred. Please try again.";
+       
+       switch (error.code) {
+          case 'auth/operation-not-allowed':
+            description = 'Google Sign-In is not enabled. Please enable it in your Firebase console.';
+            break;
+          case 'auth/popup-closed-by-user':
+            setLoading(false);
+            return; // Don't show a toast for this, it's not an error.
+          default:
+            description = error.message;
+            break;
+       }
+      
        toast({
         title: 'Google Sign-In Error',
-        description: error.message,
+        description: description,
         variant: 'destructive',
       });
     } finally {
