@@ -28,7 +28,7 @@ const formSchema = z.object({
   amount: z.coerce.number().positive('Amount must be positive.'),
   paidAmount: z.coerce.number().min(0).optional(),
   date: z.date(),
-  status: z.enum(workStatuses).default('কাজ শুরু করা হয়েছে'),
+  status: z.enum(workStatuses).default('কাজ জমা দেয়া হয়েছে'),
 });
 
 type WorkFormProps = {
@@ -52,7 +52,7 @@ export default function WorkForm({ children, customer, work, onSuccess }: WorkFo
       amount: work?.amount ?? 0,
       paidAmount: 0,
       date: work ? work.date.toDate() : new Date(),
-      status: work?.status ?? 'কাজ শুরু করা হয়েছে',
+      status: work?.status ?? 'কাজ জমা দেয়া হয়েছে',
     },
   });
 
@@ -143,7 +143,7 @@ export default function WorkForm({ children, customer, work, onSuccess }: WorkFo
             }
         }
 
-        form.reset({ title: '', description: '', amount: 0, paidAmount: 0, date: new Date(), status: 'কাজ শুরু করা হয়েছে' });
+        form.reset({ title: '', description: '', amount: 0, paidAmount: 0, date: new Date(), status: 'কাজ জমা দেয়া হয়েছে' });
         onSuccess?.();
         setOpen(false);
     } catch (error) {
@@ -164,7 +164,7 @@ export default function WorkForm({ children, customer, work, onSuccess }: WorkFo
                 amount: work?.amount ?? 0,
                 paidAmount: 0,
                 date: work ? work.date.toDate() : new Date(),
-                status: work?.status ?? 'কাজ শুরু করা হয়েছে',
+                status: work?.status ?? 'কাজ জমা দেয়া হয়েছে',
             });
         }
     }}>

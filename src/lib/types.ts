@@ -1,6 +1,6 @@
 import type { Timestamp } from 'firebase/firestore';
 
-export const workStatuses = ['কাজ শুরু করা হয়েছে', 'কাজ জমা দেয়া হয়েছে', 'কাজ সম্পন্ন করা হয়েছে'] as const;
+export const workStatuses = ['কাজ জমা দেয়া হয়েছে', 'কাজ শুরু করা হয়েছে', 'কাজ সম্পন্ন করা হয়েছে'] as const;
 export type WorkStatus = typeof workStatuses[number];
 
 export interface Customer {
