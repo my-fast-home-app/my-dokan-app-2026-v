@@ -12,9 +12,10 @@ if (!admin.apps.length) {
   try {
     const serviceAccount = JSON.parse(serviceAccountString);
     
-    // Replace the escaped newline characters in the private key
     if (serviceAccount.private_key) {
-        serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
+        // The key from the env var needs its escaped newlines (`\n`) converted to actual newlines.
+        // We also trim it to remove any potential leading/trailing whitespace which can cause parsing errors.
+        serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n').trim();
     }
 
     admin.initializeApp({
