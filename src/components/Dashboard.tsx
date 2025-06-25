@@ -8,11 +8,12 @@ import { useAuth } from './AuthProvider';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
-import { PlusCircle, Users, Search, Hourglass, Receipt } from 'lucide-react';
+import { PlusCircle, Search, Hourglass, Receipt } from 'lucide-react';
 import CustomerForm from './CustomerForm';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from './ui/skeleton';
 import { formatCurrency } from '@/lib/utils';
+import Image from 'next/image';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -61,7 +62,14 @@ export default function Dashboard() {
         <Card className="shadow-md">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Customers</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <Image
+              src="https://cdn-icons-gif.freepik.com/10051/10051272.gif?fd=1&filename=candidate_10051272.gif"
+              alt="Total Customers"
+              width={24}
+              height={24}
+              unoptimized
+              className="h-6 w-6"
+            />
           </CardHeader>
           <CardContent>
             {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold">{stats.totalCustomers}</div>}

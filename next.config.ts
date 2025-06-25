@@ -16,6 +16,12 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'cdn-icons-gif.freepik.com',
+        port: '',
+        pathname: '/**',
+      },
     ],
   },
 };
