@@ -28,12 +28,18 @@ export async function POST(request: Request) {
 
         const id_token = await getBkashToken();
         
-        // IMPORTANT: The callback URL must be a publicly accessible URL that bKash can call.
-        // For production, this should be your actual domain.
-        // For local development, you might need a tool like ngrok to expose your localhost.
-        const host = request.headers.get('host');
-        const protocol = host?.includes('localhost') ? 'http' : 'https';
-        const callbackURL = `${protocol}://${host}/api/bkash/callback`;
+        const appUrl = process.env.APP_URL;
+        let callbackURL: string;
+
+        if (appUrl) {
+            callbackURL = `${appUrl}/api/bkash/callback`;
+        } else {
+            // Fallback for local development if APP_URL is not set
+            const host = request.headers.get('host');
+            const protocol = host?.includes('localhost') ? 'http' : 'https';
+            callbackURL = `${protocol}://${host}/api/bkash/callback`;
+        }
+
 
         const createPaymentResponse = await fetch(`${process.env.BKASH_BASE_URL}/tokenized/checkout/create`, {
             method: 'POST',

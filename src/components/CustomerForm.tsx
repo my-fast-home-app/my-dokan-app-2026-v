@@ -76,13 +76,6 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
       } else {
         // Add new customer
         const password = values.password || '123456'; // Use default password if not provided
-        
-        if (password.length < 6) {
-            form.setError('password', { type: 'manual', message: 'Password must be at least 6 characters.' });
-            setLoading(false);
-            return;
-        }
-
         const customerEmail = `+88${values.phone.replace(/\D/g, '')}@customer.lekhajokha`;
         
         // Step 1: Create user in Firebase Auth

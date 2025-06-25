@@ -3,6 +3,14 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import ClientAuthProvider from '@/components/ClientAuthProvider';
 import { FileKey2 } from 'lucide-react';
+import { Hind_Siliguri } from 'next/font/google';
+
+const hindSiliguri = Hind_Siliguri({
+  subsets: ['bengali'],
+  weight: ['400', '700'],
+  display: 'swap',
+  variable: '--font-hind-siliguri',
+});
 
 export const metadata: Metadata = {
   title: 'Dokan',
@@ -42,12 +50,8 @@ export default function RootLayout({
   const isFirebaseConfigured = process.env.NEXT_PUBLIC_FIREBASE_API_KEY && !process.env.NEXT_PUBLIC_FIREBASE_API_KEY.includes('your-api-key');
 
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&display=swap" rel="stylesheet" />
-      </head>
+    <html lang="en" suppressHydrationWarning className={hindSiliguri.variable}>
+      <head />
       <body className="font-body antialiased">
         {isFirebaseConfigured ? (
           <ClientAuthProvider>
