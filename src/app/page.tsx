@@ -1,5 +1,5 @@
-import Dashboard from '@/components/Dashboard';
+import UserDashboard from '@/components/UserDashboard';
 
 export default function Home() {
-  return <Dashboard />;
+  return <UserDashboard />;
 }

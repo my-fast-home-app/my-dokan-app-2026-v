@@ -49,7 +49,7 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
         setCustomer({ id: doc.id, ...doc.data() } as Customer);
       } else {
         toast({ title: "Error", description: "Customer not found or access denied.", variant: "destructive" });
-        router.push('/');
+        router.push('/admin');
       }
       setLoading(false);
     });
@@ -75,7 +75,7 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
     try {
       await deleteDoc(doc(db, 'customers', customerId));
       toast({ title: "Success", description: "Customer deleted successfully." });
-      router.push('/');
+      router.push('/admin');
     } catch (error) {
       toast({ title: "Error", description: "Failed to delete customer.", variant: "destructive" });
     }
@@ -158,7 +158,7 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
   
   return (
     <div className="space-y-6">
-      <Button variant="ghost" onClick={() => router.push('/')} className="mb-4">
+      <Button variant="ghost" onClick={() => router.push('/admin')} className="mb-4">
         <ArrowLeft className="mr-2 h-4 w-4" />
         Back to Dashboard
       </Button>
@@ -329,9 +329,3 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
           </Card>
         </TabsContent>
         <TabsContent value="reminders">
-          <ReminderGenerator customer={customer} payments={payments} />
-        </TabsContent>
-      </Tabs>
-    </div>
-  );
-}

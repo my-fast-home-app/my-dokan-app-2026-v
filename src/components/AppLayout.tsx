@@ -31,7 +31,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (auth) {
       await signOut(auth);
     }
-    router.push('/login');
+    router.push('/admin/login');
   };
 
   const getInitials = (email: string | null | undefined) => {
@@ -53,8 +53,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton
-                onClick={() => router.push('/')}
-                isActive={pathname === '/'}
+                onClick={() => router.push('/admin')}
+                isActive={pathname === '/admin'}
                 tooltip="Dashboard"
               >
                 <LayoutDashboard />
@@ -71,7 +71,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                         <AvatarFallback>{getInitials(user.email)}</AvatarFallback>
                     </Avatar>
                     <div className="flex-1 overflow-hidden">
-                        <p className="text-sm font-medium leading-none truncate text-sidebar-foreground">{user.displayName ?? 'User'}</p>
+                        <p className="text-sm font-medium leading-none truncate text-sidebar-foreground">{user.displayName ?? 'Admin'}</p>
                         <p className="text-xs leading-none text-muted-foreground truncate">
                             {user.email}
                         </p>

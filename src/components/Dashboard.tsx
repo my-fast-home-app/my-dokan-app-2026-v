@@ -124,7 +124,7 @@ export default function Dashboard() {
               <Card 
                 key={customer.id} 
                 className="p-4 flex flex-col justify-between hover:shadow-xl hover:border-primary transition-all cursor-pointer"
-                onClick={() => router.push(`/customers/${customer.id}`)}
+                onClick={() => router.push(`/admin/customers/${customer.id}`)}
               >
                 <div>
                   <div className="flex items-start justify-between">
