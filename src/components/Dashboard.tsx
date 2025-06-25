@@ -46,13 +46,12 @@ export default function Dashboard() {
 
   const stats = useMemo(() => {
     const totalDue = customers.reduce((acc, customer) => acc + (customer.dueAmount ?? 0), 0);
-    // This is a placeholder for monthly income. A proper implementation would query payments by date range.
-    const monthlyIncome = customers.reduce((acc, customer) => acc + (customer.totalPaid ?? 0), 0) / 12;
+    const totalBilled = customers.reduce((acc, customer) => acc + (customer.totalBilled ?? 0), 0);
 
     return {
       totalCustomers: customers.length,
       totalDue,
-      monthlyIncome,
+      totalBilled,
     }
   }, [customers]);
 
@@ -83,7 +82,7 @@ export default function Dashboard() {
             <Receipt className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold">{formatCurrency(customers.reduce((acc, c) => acc + c.totalBilled, 0))}</div>}
+            {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold">{formatCurrency(stats.totalBilled)}</div>}
           </CardContent>
         </Card>
       </div>
