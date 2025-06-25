@@ -18,8 +18,11 @@ if (!admin.apps.length) {
         serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n').trim();
     }
 
+    const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || serviceAccount.project_id;
+
     admin.initializeApp({
       credential: admin.credential.cert(serviceAccount),
+      projectId: projectId
     });
   } catch (e: any) {
     console.error(
