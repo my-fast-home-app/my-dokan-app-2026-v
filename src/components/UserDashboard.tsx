@@ -61,13 +61,13 @@ export default function UserDashboard() {
       setError(null);
       try {
         const userEmail = user.email;
-        if (!userEmail || !userEmail.includes('@customer.lekhajokha')) {
+        if (!userEmail || !userEmail.startsWith('+88') || !userEmail.endsWith('@customer.lekhajokha')) {
           setError('This is not a valid customer account.');
           setLoading(false);
           return;
         }
 
-        const customerPhone = userEmail.split('@')[0].replace('+88', '');
+        const customerPhone = userEmail.substring(3, userEmail.indexOf('@'));
         const q = query(collection(db, 'customers'), where('phone', '==', customerPhone));
         const querySnapshot = await getDocs(q);
 
