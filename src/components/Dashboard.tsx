@@ -9,9 +9,14 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Skeleton } from './ui/skeleton';
 import { formatCurrency } from '@/lib/utils';
 import Image from 'next/image';
+import { Button } from './ui/button';
+import { useRouter } from 'next/navigation';
+import { Users, BellRing, UserPlus, IndianRupee, Briefcase, LineChart } from 'lucide-react';
+import CustomerForm from './CustomerForm';
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const router = useRouter();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -44,8 +49,17 @@ export default function Dashboard() {
     }
   }, [customers]);
 
+  const shortcuts = [
+    { name: 'All Customers', icon: Users, path: '/admin/customers' },
+    { name: 'Send Notifications', icon: BellRing, path: '/admin/notifications' },
+    { name: 'Work History', icon: Briefcase, path: '/admin/works' },
+    { name: 'Payment History', icon: IndianRupee, path: '/admin/payments' },
+    { name: 'Monthly Report', icon: LineChart, path: '/admin/monthly-report' },
+  ];
+
   return (
     <div className="space-y-8">
+      {/* Stat Cards */}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Card className="shadow-md">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -112,6 +126,35 @@ export default function Dashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Shortcut Access */}
+      <Card className="shadow-lg">
+        <CardHeader>
+          <CardTitle>শর্টকাট অ্যাক্সেস (Shortcut Access)</CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          {shortcuts.map((shortcut) => (
+            <Button
+              key={shortcut.name}
+              variant="outline"
+              className="h-24 flex-col gap-2"
+              onClick={() => router.push(shortcut.path)}
+            >
+              <shortcut.icon className="h-8 w-8 text-primary" />
+              <span>{shortcut.name}</span>
+            </Button>
+          ))}
+          <CustomerForm>
+            <Button
+              variant="outline"
+              className="h-24 flex-col gap-2"
+            >
+              <UserPlus className="h-8 w-8 text-primary" />
+              <span>Add New Customer</span>
+            </Button>
+          </CustomerForm>
+        </CardContent>
+      </Card>
     </div>
   );
 }

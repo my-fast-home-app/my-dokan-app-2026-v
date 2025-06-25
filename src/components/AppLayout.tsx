@@ -13,7 +13,7 @@ import {
   SidebarFooter,
 } from '@/components/ui/sidebar';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, LogOut, UserPlus, Users, BellRing } from 'lucide-react';
+import { LayoutDashboard, LogOut, UserPlus, Users, BellRing, Briefcase, IndianRupee, LineChart } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -45,6 +45,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     return email ? email.substring(0, 2).toUpperCase() : '..';
   }
 
+  const menuItems = [
+    { name: 'Dashboard', icon: LayoutDashboard, path: '/admin', exact: true },
+    { name: 'Send Notifications', icon: BellRing, path: '/admin/notifications' },
+    { name: 'All Customers', icon: Users, path: '/admin/customers' },
+    { name: 'Work History', icon: Briefcase, path: '/admin/works' },
+    { name: 'Payment History', icon: IndianRupee, path: '/admin/payments' },
+    { name: 'Monthly Report', icon: LineChart, path: '/admin/monthly-report' },
+  ];
+
   return (
     <SidebarProvider>
       <Sidebar>
@@ -55,36 +64,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                onClick={() => router.push('/admin')}
-                isActive={pathname === '/admin'}
-                tooltip="Dashboard"
-              >
-                <LayoutDashboard />
-                <span>Dashboard</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                onClick={() => router.push('/admin/notifications')}
-                isActive={pathname === '/admin/notifications'}
-                tooltip="Send Notifications"
-              >
-                <BellRing />
-                <span>Send Notifications</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                onClick={() => router.push('/admin/customers')}
-                isActive={pathname.startsWith('/admin/customers')}
-                tooltip="All Customers"
-              >
-                <Users />
-                <span>All Customers</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+             {menuItems.map((item) => (
+                <SidebarMenuItem key={item.name}>
+                    <SidebarMenuButton
+                        onClick={() => router.push(item.path)}
+                        isActive={item.exact ? pathname === item.path : pathname.startsWith(item.path)}
+                        tooltip={item.name}
+                    >
+                        <item.icon />
+                        <span>{item.name}</span>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            ))}
             <SidebarMenuItem>
               <CustomerForm>
                 <SidebarMenuButton tooltip="Add New Customer">
