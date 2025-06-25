@@ -1,18 +1,27 @@
 import admin from 'firebase-admin';
 
 if (!admin.apps.length) {
+  const serviceAccountString = process.env.FIREBASE_ADMIN_SDK_CONFIG;
+
+  if (!serviceAccountString) {
+    throw new Error(
+      'CRITICAL: FIREBASE_ADMIN_SDK_CONFIG environment variable is not set. The application cannot start without it.'
+    );
+  }
+
   try {
-    const serviceAccountString = process.env.FIREBASE_ADMIN_SDK_CONFIG;
-    if (!serviceAccountString) {
-      throw new Error('FIREBASE_ADMIN_SDK_CONFIG environment variable is not set.');
-    }
     const serviceAccount = JSON.parse(serviceAccountString);
     admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount)
+      credential: admin.credential.cert(serviceAccount),
     });
-  } catch (error: any) {
-    console.error('Firebase admin initialization error', error.stack);
+  } catch (e: any) {
+    console.error(
+      'CRITICAL: Failed to parse or initialize Firebase Admin SDK. Please ensure FIREBASE_ADMIN_SDK_CONFIG in your .env file is a valid, single-line JSON string.'
+    );
+    // Re-throw the original error to halt execution and provide a clear stack trace.
+    throw e;
   }
 }
 
+// This line will only be reached if initializeApp() was successful.
 export const adminDb = admin.firestore();
