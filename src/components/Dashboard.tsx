@@ -7,9 +7,7 @@ import type { Customer } from '@/lib/types';
 import { useAuth } from './AuthProvider';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
-import { Button } from './ui/button';
-import { PlusCircle, Search } from 'lucide-react';
-import CustomerForm from './CustomerForm';
+import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from './ui/skeleton';
 import { formatCurrency } from '@/lib/utils';
@@ -141,12 +139,6 @@ export default function Dashboard() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
-              <CustomerForm>
-                <Button className="bg-accent hover:bg-accent/90 text-accent-foreground">
-                  <PlusCircle className="mr-2 h-4 w-4" />
-                  Add Customer
-                </Button>
-              </CustomerForm>
             </div>
           </div>
         </CardHeader>

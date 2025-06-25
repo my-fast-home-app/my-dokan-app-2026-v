@@ -13,7 +13,7 @@ import {
   SidebarFooter,
 } from '@/components/ui/sidebar';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, LogOut } from 'lucide-react';
+import { LayoutDashboard, LogOut, UserPlus } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -21,6 +21,7 @@ import { Button } from './ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import DokanLogo from './DokanLogo';
+import CustomerForm from './CustomerForm';
 
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -58,6 +59,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <LayoutDashboard />
                 <span>Dashboard</span>
               </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <CustomerForm>
+                <SidebarMenuButton tooltip="Add New Customer">
+                  <UserPlus />
+                  <span>Add New Customer</span>
+                </SidebarMenuButton>
+              </CustomerForm>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>
