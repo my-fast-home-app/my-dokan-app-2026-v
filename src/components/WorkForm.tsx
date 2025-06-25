@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, doc, setDoc, Timestamp, runTransaction } from 'firebase/firestore';
+import { collection, doc, Timestamp, runTransaction } from 'firebase/firestore';
 import { useAuth } from './AuthProvider';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -24,6 +24,7 @@ const formSchema = z.object({
   title: z.string().min(2, 'Title is required.'),
   description: z.string().optional(),
   amount: z.coerce.number().positive('Amount must be positive.'),
+  paidAmount: z.coerce.number().min(0).optional(),
   date: z.date(),
 });
 
@@ -46,6 +47,7 @@ export default function WorkForm({ children, customerId, work, onSuccess }: Work
       title: work?.title ?? '',
       description: work?.description ?? '',
       amount: work?.amount ?? 0,
+      paidAmount: 0,
       date: work ? work.date.toDate() : new Date(),
     },
   });
@@ -64,39 +66,66 @@ export default function WorkForm({ children, customerId, work, onSuccess }: Work
             }
 
             const currentData = customerDoc.data();
-            let newTotalBilled = currentData.totalBilled;
             
+            // Exclude paidAmount from the work data itself
+            const { paidAmount, ...workValues } = values;
+
             if (work) {
                 // Editing existing work
                 const workRef = doc(db, 'customers', customerId, 'works', work.id);
-                newTotalBilled = currentData.totalBilled - work.amount + values.amount;
+                const newTotalBilled = currentData.totalBilled - work.amount + values.amount;
+                
                 transaction.set(workRef, {
-                    ...values,
+                    ...workValues,
                     date: Timestamp.fromDate(values.date),
                     userId: user.uid,
                     customerId,
                 });
+
+                const newDueAmount = newTotalBilled - currentData.totalPaid;
+                transaction.update(customerRef, {
+                    totalBilled: newTotalBilled,
+                    dueAmount: newDueAmount,
+                });
+
             } else {
                 // Adding new work
                 const workRef = doc(collection(db, 'customers', customerId, 'works'));
-                newTotalBilled = currentData.totalBilled + values.amount;
+                
+                const newTotalBilled = currentData.totalBilled + values.amount;
+                let newTotalPaid = currentData.totalPaid;
+
                 transaction.set(workRef, {
-                    ...values,
+                    ...workValues,
                     date: Timestamp.fromDate(values.date),
                     userId: user.uid,
                     customerId,
                 });
+
+                // If there's an initial payment, create a payment entry and update totalPaid
+                if (paidAmount && paidAmount > 0) {
+                    const paymentRef = doc(collection(db, 'customers', customerId, 'payments'));
+                    newTotalPaid += paidAmount;
+                    transaction.set(paymentRef, {
+                        amount: paidAmount,
+                        date: Timestamp.fromDate(values.date),
+                        note: `Initial payment for: ${values.title}`,
+                        userId: user.uid,
+                        customerId,
+                    });
+                }
+                
+                const newDueAmount = newTotalBilled - newTotalPaid;
+                transaction.update(customerRef, {
+                    totalBilled: newTotalBilled,
+                    totalPaid: newTotalPaid,
+                    dueAmount: newDueAmount,
+                });
             }
-            
-            const newDueAmount = newTotalBilled - currentData.totalPaid;
-            transaction.update(customerRef, {
-                totalBilled: newTotalBilled,
-                dueAmount: newDueAmount,
-            });
         });
 
         toast({ title: 'Success', description: `Work entry ${work ? 'updated' : 'added'} successfully.` });
-        form.reset({ title: '', description: '', amount: 0, date: new Date() });
+        form.reset({ title: '', description: '', amount: 0, paidAmount: 0, date: new Date() });
         onSuccess?.();
         setOpen(false);
     } catch (error) {
@@ -108,7 +137,18 @@ export default function WorkForm({ children, customerId, work, onSuccess }: Work
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(isOpen) => {
+        setOpen(isOpen);
+        if (!isOpen) {
+            form.reset({
+                title: work?.title ?? '',
+                description: work?.description ?? '',
+                amount: work?.amount ?? 0,
+                paidAmount: 0,
+                date: work ? work.date.toDate() : new Date(),
+            });
+        }
+    }}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent>
         <DialogHeader>
@@ -121,7 +161,7 @@ export default function WorkForm({ children, customerId, work, onSuccess }: Work
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Title</FormLabel>
+                  <FormLabel>Work Title</FormLabel>
                   <FormControl>
                     <Input placeholder="e.g., Iron Gate Work" {...field} />
                   </FormControl>
@@ -147,14 +187,29 @@ export default function WorkForm({ children, customerId, work, onSuccess }: Work
               name="amount"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Amount</FormLabel>
+                  <FormLabel>Total Amount</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g., 5000" {...field} />
+                    <Input type="number" placeholder="e.g., 10000" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
+            {!work && (
+              <FormField
+                control={form.control}
+                name="paidAmount"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Initial Payment (Optional)</FormLabel>
+                    <FormControl>
+                      <Input type="number" placeholder="e.g., 5000" {...field} value={field.value ?? ''} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
             <FormField
               control={form.control}
               name="date"
