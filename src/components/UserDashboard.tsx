@@ -42,6 +42,7 @@ export default function UserDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
+  const [isBkashDialogOpen, setIsBkashDialogOpen] = useState(false);
 
   const passwordForm = useForm<z.infer<typeof passwordFormSchema>>({
     resolver: zodResolver(passwordFormSchema),
@@ -267,9 +268,40 @@ export default function UserDashboard() {
                     </Card>
                 </div>
                 {customer.dueAmount > 0 && (
-                     <div className="mt-6 text-center">
+                  <div className="mt-6 text-center">
+                    <Dialog open={isBkashDialogOpen} onOpenChange={setIsBkashDialogOpen}>
+                      <DialogTrigger asChild>
                         <Button size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground">Pay with bKash</Button>
-                    </div>
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Pay with bKash</DialogTitle>
+                          <DialogDescription>
+                            অনুগ্রহ করে নিচের নির্দেশনা অনুসরণ করে আপনার পেমেন্ট সম্পন্ন করুন।
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="py-4 space-y-4 text-center">
+                          <p>
+                            দয়া করে{' '}
+                            <strong className="text-primary">{formatCurrency(customer.dueAmount)}</strong>{' '}
+                            নিচের বিকাশ মার্চেন্ট নম্বরে পাঠান:
+                          </p>
+                          <div className="p-4 bg-muted rounded-lg border my-2">
+                            <p className="text-2xl font-bold tracking-widest">017XXXXXXXX</p>
+                          </div>
+                          <p className="text-sm">
+                            রেফারেন্স হিসেবে আপনার ফোন নম্বর (<strong className="text-primary">{customer.phone}</strong>) ব্যবহার করুন।
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-4">
+                            পেমেন্টের পর আপনার অ্যাকাউন্টে তথ্য আপডেট হতে কিছুটা সময় লাগতে পারে।
+                          </p>
+                        </div>
+                        <DialogFooter>
+                          <Button variant="outline" onClick={() => setIsBkashDialogOpen(false)}>বন্ধ করুন</Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
                 )}
             </CardContent>
         </Card>
