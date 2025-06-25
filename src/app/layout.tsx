@@ -5,7 +5,7 @@ import ClientAuthProvider from '@/components/ClientAuthProvider';
 import { FileKey2 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Lekha-Jokha',
+  title: 'Dokan',
   description: 'A simple customer ledger app.',
 };
 

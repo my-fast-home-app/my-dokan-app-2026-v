@@ -13,13 +13,14 @@ import {
   SidebarFooter,
 } from '@/components/ui/sidebar';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, BookCopy, LogOut } from 'lucide-react';
+import { LayoutDashboard, LogOut } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { Button } from './ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import DokanLogo from './DokanLogo';
 
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -42,11 +43,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader>
-            <div className="flex items-center gap-3 p-2">
-                <div className="p-2 bg-primary rounded-lg">
-                    <BookCopy className="w-6 h-6 text-primary-foreground" />
-                </div>
-                <h1 className="text-2xl font-bold font-headline text-sidebar-foreground">Lekha-Jokha</h1>
+            <div className="p-2">
+                <DokanLogo textClassName="text-sidebar-foreground" />
             </div>
         </SidebarHeader>
         <SidebarContent>
@@ -94,10 +92,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </Sidebar>
       <SidebarInset>
         <header className="flex items-center justify-between p-4 border-b bg-background sticky top-0 z-10 md:hidden">
-          <div className="flex items-center gap-2">
-            <BookCopy className="w-6 h-6 text-primary" />
-            <h1 className="text-xl font-bold font-headline">Lekha-Jokha</h1>
-          </div>
+          <DokanLogo textClassName="text-2xl" />
           <SidebarTrigger />
         </header>
         <main className="p-4 sm:p-6 lg:p-8">

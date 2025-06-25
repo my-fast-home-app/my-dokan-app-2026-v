@@ -9,8 +9,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { BookCopy, Smartphone, KeyRound } from 'lucide-react';
+import { Smartphone, KeyRound } from 'lucide-react';
 import { useAuth } from './AuthProvider';
+import DokanLogo from './DokanLogo';
 
 declare global {
   interface Window {
@@ -100,9 +101,8 @@ export default function UserLogin() {
     <main className="flex items-center justify-center min-h-screen bg-background p-4">
       <Card className="w-full max-w-md shadow-2xl animate-in fade-in zoom-in-95">
         <CardHeader className="text-center">
-          <div className="flex justify-center items-center gap-2 mb-4">
-            <BookCopy className="w-8 h-8 text-primary" />
-            <h1 className="text-3xl font-bold font-headline">Lekha-Jokha</h1>
+          <div className="flex justify-center mb-4">
+            <DokanLogo />
           </div>
           <CardTitle className="text-2xl">Customer Login</CardTitle>
           <CardDescription>Enter your phone number to receive an OTP.</CardDescription>

@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { BookCopy } from 'lucide-react';
+import DokanLogo from '@/components/DokanLogo';
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState('admin@gmail.com');
@@ -107,12 +107,11 @@ export default function AdminLoginPage() {
     <main className="flex items-center justify-center min-h-screen bg-background p-4">
       <Card className="w-full max-w-md shadow-2xl animate-in fade-in zoom-in-95">
         <CardHeader className="text-center">
-          <div className="flex justify-center items-center gap-2 mb-4">
-            <BookCopy className="w-8 h-8 text-primary" />
-            <h1 className="text-3xl font-bold font-headline">Lekha-Jokha (Admin)</h1>
+          <div className="flex justify-center mb-4">
+            <DokanLogo />
           </div>
-          <CardTitle className="text-2xl">{isLogin ? 'Welcome Back!' : 'Create an Account'}</CardTitle>
-          <CardDescription>{isLogin ? 'Sign in to the admin dashboard.' : 'Sign up to get started.'}</CardDescription>
+          <CardTitle className="text-2xl">Admin {isLogin ? 'Login' : 'Sign Up'}</CardTitle>
+          <CardDescription>{isLogin ? 'Sign in to the Dokan admin dashboard.' : 'Sign up to get started.'}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleAuth} className="space-y-4">
