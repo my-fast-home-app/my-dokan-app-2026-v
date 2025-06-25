@@ -216,23 +216,37 @@ export default function AllWorksList() {
                         <TableCell>{work.title}</TableCell>
                         <TableCell className="text-right font-medium">{formatCurrency(work.amount)}</TableCell>
                         <TableCell onClick={(e) => e.stopPropagation()}>
-                           {work.status ? (
-                             <Select
-                                value={work.status}
-                                onValueChange={(newStatus: WorkStatus) => {
-                                    handleStatusChange(work.id, work.customerId, newStatus);
-                                }}
-                              >
-                                <SelectTrigger className="w-[200px]">
-                                  <SelectValue placeholder="Set Status" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {workStatuses.map(status => (
-                                        <SelectItem key={status} value={status}>{status}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                              </Select>
-                           ) : <span className="text-muted-foreground">N/A</span>}
+                           {work.status ? (() => {
+                                const currentIndex = workStatuses.indexOf(work.status);
+                                const isLastStatus = currentIndex === workStatuses.length - 1;
+
+                                return (
+                                  <Select
+                                    value={work.status}
+                                    onValueChange={(newStatus: WorkStatus) => {
+                                        handleStatusChange(work.id, work.customerId, newStatus);
+                                    }}
+                                    disabled={isLastStatus}
+                                  >
+                                    <SelectTrigger className="w-[200px]">
+                                      <SelectValue placeholder="Set Status" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {workStatuses.map(status => {
+                                            const optionIndex = workStatuses.indexOf(status);
+                                            // Disable options that are not the current status or the next sequential status.
+                                            const isDisabled = optionIndex !== currentIndex && optionIndex !== currentIndex + 1;
+                                            
+                                            return (
+                                                <SelectItem key={status} value={status} disabled={isDisabled}>
+                                                    {status}
+                                                </SelectItem>
+                                            );
+                                        })}
+                                    </SelectContent>
+                                  </Select>
+                                );
+                           })() : <span className="text-muted-foreground">N/A</span>}
                         </TableCell>
                     </TableRow>
                 ))}
