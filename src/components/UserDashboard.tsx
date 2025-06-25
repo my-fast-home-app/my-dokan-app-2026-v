@@ -12,7 +12,9 @@ import { Button } from './ui/button';
 import { Skeleton } from './ui/skeleton';
 import { formatCurrency } from '@/lib/utils';
 import { format } from 'date-fns';
-import { LogOut, RefreshCw } from 'lucide-react';
+import { LogOut } from 'lucide-react';
+import Image from 'next/image';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 
 export default function UserDashboard() {
   const { user, loading: authLoading } = useAuth();
@@ -46,7 +48,10 @@ export default function UserDashboard() {
 
         const customerDoc = querySnapshot.docs[0];
         const customerData = { id: customerDoc.id, ...customerDoc.data() } as Customer;
-        setCustomer(customerData);
+        
+        const unsubCustomer = onSnapshot(doc(db, 'customers', customerData.id), (doc) => {
+            setCustomer({ id: doc.id, ...doc.data() } as Customer);
+        });
 
         // Set up listeners for works and payments
         const worksQuery = query(collection(db, 'customers', customerData.id, 'works'), orderBy('date', 'desc'));
@@ -61,6 +66,7 @@ export default function UserDashboard() {
         
         setLoading(false);
         return () => {
+          unsubCustomer();
           unsubWorks();
           unsubPayments();
         };
@@ -130,17 +136,32 @@ export default function UserDashboard() {
             </CardHeader>
             <CardContent>
                  <div className="grid gap-4 md:grid-cols-3">
-                    <Card>
-                    <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Total Billed</CardTitle></CardHeader>
-                    <CardContent><p className="text-2xl font-bold">{formatCurrency(customer.totalBilled)}</p></CardContent>
+                    <Card className="shadow-md">
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Total Billed</CardTitle>
+                            <Image src="https://cdn-icons-png.freepik.com/512/18096/18096271.png" alt="Total Billed" width={24} height={24} unoptimized className="h-6 w-6"/>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">{formatCurrency(customer.totalBilled)}</div>
+                        </CardContent>
                     </Card>
-                    <Card>
-                    <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Total Paid</CardTitle></CardHeader>
-                    <CardContent><p className="text-2xl font-bold text-green-600">{formatCurrency(customer.totalPaid)}</p></CardContent>
+                    <Card className="shadow-md">
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Total Paid</CardTitle>
+                            <Image src="https://cdn-icons-png.freepik.com/512/4272/4272841.png" alt="Total Paid" width={24} height={24} unoptimized className="h-6 w-6"/>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold text-green-600">{formatCurrency(customer.totalPaid)}</div>
+                        </CardContent>
                     </Card>
-                    <Card>
-                    <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Amount Due</CardTitle></CardHeader>
-                    <CardContent><p className="text-2xl font-bold text-destructive">{formatCurrency(customer.dueAmount)}</p></CardContent>
+                    <Card className="shadow-md">
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Amount Due</CardTitle>
+                            <Image src="https://cdn-icons-png.freepik.com/512/7325/7325341.png" alt="Total Due" width={24} height={24} unoptimized className="h-6 w-6"/>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold text-destructive">{formatCurrency(customer.dueAmount)}</div>
+                        </CardContent>
                     </Card>
                 </div>
                 {customer.dueAmount > 0 && (
@@ -155,35 +176,61 @@ export default function UserDashboard() {
             <Card>
                 <CardHeader><CardTitle>Work History</CardTitle></CardHeader>
                 <CardContent>
-                    <div className="space-y-4">
-                        {works.map(work => (
-                             <Card key={work.id} className="p-4 flex justify-between items-start">
-                                <div>
-                                    <p className="font-bold">{work.title}</p>
-                                    <p className="text-sm text-muted-foreground">{format(work.date.toDate(), 'PP')}</p>
-                                </div>
-                                <p className="font-semibold">{formatCurrency(work.amount)}</p>
-                            </Card>
-                        ))}
-                        {works.length === 0 && <p className="text-muted-foreground text-center py-4">No work history found.</p>}
-                    </div>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Date</TableHead>
+                                <TableHead>Details</TableHead>
+                                <TableHead className="text-right">Amount</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {works.map(work => (
+                                <TableRow key={work.id}>
+                                    <TableCell>{format(work.date.toDate(), 'PP')}</TableCell>
+                                    <TableCell className="font-medium">{work.title}</TableCell>
+                                    <TableCell className="text-right font-medium">{formatCurrency(work.amount)}</TableCell>
+                                </TableRow>
+                            ))}
+                            {works.length === 0 && (
+                                <TableRow>
+                                    <TableCell colSpan={3} className="text-center text-muted-foreground py-10">
+                                        No work history found.
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
                 </CardContent>
             </Card>
             <Card>
                 <CardHeader><CardTitle>Payment History</CardTitle></CardHeader>
                 <CardContent>
-                     <div className="space-y-4">
-                        {payments.map(payment => (
-                             <Card key={payment.id} className="p-4 flex justify-between items-start">
-                                <div>
-                                    <p className="font-bold text-green-600">{formatCurrency(payment.amount)}</p>
-                                    <p className="text-sm text-muted-foreground">{format(payment.date.toDate(), 'PP')}</p>
-                                </div>
-                                {payment.note && <p className="text-sm text-muted-foreground">{payment.note}</p>}
-                            </Card>
-                        ))}
-                        {payments.length === 0 && <p className="text-muted-foreground text-center py-4">No payment history found.</p>}
-                    </div>
+                     <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Date</TableHead>
+                                <TableHead>Note</TableHead>
+                                <TableHead className="text-right">Amount</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {payments.map(payment => (
+                                <TableRow key={payment.id}>
+                                    <TableCell>{format(payment.date.toDate(), 'PP')}</TableCell>
+                                    <TableCell>{payment.note || '-'}</TableCell>
+                                    <TableCell className="text-right font-medium text-green-600">{formatCurrency(payment.amount)}</TableCell>
+                                </TableRow>
+                            ))}
+                            {payments.length === 0 && (
+                                <TableRow>
+                                    <TableCell colSpan={3} className="text-center text-muted-foreground py-10">
+                                        No payment history found.
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
                 </CardContent>
             </Card>
         </div>
