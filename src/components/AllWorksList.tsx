@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collectionGroup, query, onSnapshot, getDocs, collection, where } from 'firebase/firestore';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Work } from '@/lib/types';
 import { useAuth } from './AuthProvider';
@@ -23,52 +23,59 @@ export default function AllWorksList() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user) return;
-    setLoading(true);
+    if (!user) {
+      setLoading(false);
+      return;
+    }
 
-    const fetchWorksAndCustomers = async () => {
-      // 1. Fetch all customers and create a map
-      const customersRef = collection(db, 'customers');
-      const customersQuery = query(customersRef, where('userId', '==', user.uid));
-      const customerSnapshot = await getDocs(customersQuery);
-      const customerMap = new Map<string, string>();
-      customerSnapshot.forEach(doc => {
-        customerMap.set(doc.id, doc.data().name);
-      });
-
-      // 2. Query all works using a collection group query
-      const worksQuery = query(
-        collectionGroup(db, 'works'),
-        where('userId', '==', user.uid)
-        // orderBy('date', 'desc') // This requires a composite index, so we sort on the client
-      );
-
-      const unsubscribe = onSnapshot(worksQuery, (querySnapshot) => {
-        const worksData: EnrichedWork[] = [];
-        querySnapshot.forEach((doc) => {
-          const work = { id: doc.id, ...doc.data() } as Work;
-          worksData.push({
-            ...work,
-            customerName: customerMap.get(work.customerId) || 'Unknown Customer',
-          });
+    const fetchAllData = async () => {
+      setLoading(true);
+      try {
+        // 1. Fetch all customers for the user and create a map
+        const customersRef = collection(db, 'customers');
+        const customersQuery = query(customersRef, where('userId', '==', user.uid));
+        const customerSnapshot = await getDocs(customersQuery);
+        
+        const customerMap = new Map<string, string>();
+        customerSnapshot.forEach(doc => {
+            customerMap.set(doc.id, doc.data().name);
         });
-        // Sort on the client side to avoid needing a composite index
-        worksData.sort((a, b) => b.date.toDate().getTime() - a.date.toDate().getTime());
-        setWorks(worksData);
-        setLoading(false);
-      });
 
-      return unsubscribe;
-    };
+        if (customerSnapshot.empty) {
+            setWorks([]);
+            setLoading(false);
+            return;
+        }
 
-    let unsubscribe: (() => void) | undefined;
-    fetchWorksAndCustomers().then(unsub => { unsubscribe = unsub });
+        // 2. For each customer, fetch their works
+        const workPromises = customerSnapshot.docs.map(customerDoc => 
+            getDocs(collection(db, 'customers', customerDoc.id, 'works'))
+        );
 
-    return () => {
-      if (unsubscribe) {
-        unsubscribe();
+        const workSnapshotsByCustomer = await Promise.all(workPromises);
+
+        const allWorks: EnrichedWork[] = [];
+        workSnapshotsByCustomer.forEach(workSnapshot => {
+            workSnapshot.forEach(workDoc => {
+                const work = { id: workDoc.id, ...workDoc.data() } as Work;
+                allWorks.push({
+                    ...work,
+                    customerName: customerMap.get(work.customerId) || 'Unknown Customer',
+                });
+            });
+        });
+
+        // 3. Sort and set state
+        allWorks.sort((a, b) => b.date.toDate().getTime() - a.date.toDate().getTime());
+        setWorks(allWorks);
+      } catch (error) {
+          console.error("Error fetching all works:", error);
+      } finally {
+          setLoading(false);
       }
     };
+
+    fetchAllData();
   }, [user]);
 
   if (loading) {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collectionGroup, query, where, getDocs, Timestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Work, Payment } from '@/lib/types';
 import { useAuth } from './AuthProvider';
@@ -41,31 +41,49 @@ export default function MonthlyReport() {
     const end = endOfMonth(currentMonth);
 
     try {
-      // Fetch ALL works for the user to filter on the client, avoiding composite index
-      const worksQuery = query(
-        collectionGroup(db, 'works'),
-        where('userId', '==', user.uid)
-      );
-      const worksSnapshot = await getDocs(worksQuery);
-      const works = worksSnapshot.docs
-        .map(doc => doc.data() as Work)
-        .filter(work => {
-            const workDate = work.date.toDate();
-            return workDate >= start && workDate <= end;
-        });
+      // 1. Fetch all customers for the user
+      const customersRef = collection(db, 'customers');
+      const customersQuery = query(customersRef, where('userId', '==', user.uid));
+      const customerSnapshot = await getDocs(customersQuery);
+      
+      const emptyStats = {
+          totalBilled: 0,
+          totalPaid: 0,
+          dailyData: Array.from({ length: new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate() }, (_, i) => ({
+              date: (i + 1).toString(),
+              billed: 0,
+              paid: 0,
+          })),
+      };
 
-      // Fetch ALL payments for the user to filter on the client, avoiding composite index
-      const paymentsQuery = query(
-        collectionGroup(db, 'payments'),
-        where('userId', '==', user.uid)
-      );
-      const paymentsSnapshot = await getDocs(paymentsQuery);
-      const payments = paymentsSnapshot.docs
-        .map(doc => doc.data() as Payment)
-        .filter(payment => {
-            const paymentDate = payment.date.toDate();
-            return paymentDate >= start && paymentDate <= end;
-        });
+      if (customerSnapshot.empty) {
+          setStats(emptyStats);
+          setLoading(false);
+          return;
+      }
+
+      // 2. Fetch works and payments for each customer
+      const workPromises = customerSnapshot.docs.map(doc => getDocs(collection(doc.ref, 'works')));
+      const paymentPromises = customerSnapshot.docs.map(doc => getDocs(collection(doc.ref, 'payments')));
+
+      const worksSnapshots = await Promise.all(workPromises);
+      const paymentsSnapshots = await Promise.all(paymentPromises);
+
+      const allWorks: Work[] = [];
+      worksSnapshots.forEach(snapshot => snapshot.forEach(doc => allWorks.push(doc.data() as Work)));
+
+      const allPayments: Payment[] = [];
+      paymentsSnapshots.forEach(snapshot => snapshot.forEach(doc => allPayments.push(doc.data() as Payment)));
+      
+      // 3. Filter by date range on the client
+      const works = allWorks.filter(work => {
+          const workDate = work.date.toDate();
+          return workDate >= start && workDate <= end;
+      });
+      const payments = allPayments.filter(payment => {
+          const paymentDate = payment.date.toDate();
+          return paymentDate >= start && paymentDate <= end;
+      });
 
       const totalBilled = works.reduce((sum, work) => sum + work.amount, 0);
       const totalPaid = payments.reduce((sum, payment) => sum + payment.amount, 0);

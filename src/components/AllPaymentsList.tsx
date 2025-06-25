@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collectionGroup, query, onSnapshot, getDocs, collection, where } from 'firebase/firestore';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Payment } from '@/lib/types';
 import { useAuth } from './AuthProvider';
@@ -23,52 +23,59 @@ export default function AllPaymentsList() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user) return;
-    setLoading(true);
-
-    const fetchPaymentsAndCustomers = async () => {
-      // 1. Fetch all customers and create a map
-      const customersRef = collection(db, 'customers');
-      const customersQuery = query(customersRef, where('userId', '==', user.uid));
-      const customerSnapshot = await getDocs(customersQuery);
-      const customerMap = new Map<string, string>();
-      customerSnapshot.forEach(doc => {
-        customerMap.set(doc.id, doc.data().name);
-      });
-
-      // 2. Query all payments using a collection group query
-      const paymentsQuery = query(
-        collectionGroup(db, 'payments'),
-        where('userId', '==', user.uid)
-        // orderBy('date', 'desc') // This requires a composite index, so we sort on the client
-      );
-
-      const unsubscribe = onSnapshot(paymentsQuery, (querySnapshot) => {
-        const paymentsData: EnrichedPayment[] = [];
-        querySnapshot.forEach((doc) => {
-          const payment = { id: doc.id, ...doc.data() } as Payment;
-          paymentsData.push({
-            ...payment,
-            customerName: customerMap.get(payment.customerId) || 'Unknown Customer',
-          });
-        });
-        // Sort on the client side to avoid needing a composite index
-        paymentsData.sort((a, b) => b.date.toDate().getTime() - a.date.toDate().getTime());
-        setPayments(paymentsData);
-        setLoading(false);
-      });
-
-      return unsubscribe;
+    if (!user) {
+      setLoading(false);
+      return;
     };
 
-    let unsubscribe: (() => void) | undefined;
-    fetchPaymentsAndCustomers().then(unsub => { unsubscribe = unsub });
+    const fetchAllData = async () => {
+      setLoading(true);
+      try {
+        // 1. Fetch all customers for the user and create a map
+        const customersRef = collection(db, 'customers');
+        const customersQuery = query(customersRef, where('userId', '==', user.uid));
+        const customerSnapshot = await getDocs(customersQuery);
+        
+        const customerMap = new Map<string, string>();
+        customerSnapshot.forEach(doc => {
+            customerMap.set(doc.id, doc.data().name);
+        });
 
-    return () => {
-      if (unsubscribe) {
-        unsubscribe();
+        if (customerSnapshot.empty) {
+            setPayments([]);
+            setLoading(false);
+            return;
+        }
+
+        // 2. For each customer, fetch their payments
+        const paymentPromises = customerSnapshot.docs.map(customerDoc => 
+            getDocs(collection(db, 'customers', customerDoc.id, 'payments'))
+        );
+
+        const paymentSnapshotsByCustomer = await Promise.all(paymentPromises);
+
+        const allPayments: EnrichedPayment[] = [];
+        paymentSnapshotsByCustomer.forEach(paymentSnapshot => {
+            paymentSnapshot.forEach(paymentDoc => {
+                const payment = { id: paymentDoc.id, ...paymentDoc.data() } as Payment;
+                allPayments.push({
+                    ...payment,
+                    customerName: customerMap.get(payment.customerId) || 'Unknown Customer',
+                });
+            });
+        });
+
+        // 3. Sort and set state
+        allPayments.sort((a, b) => b.date.toDate().getTime() - a.date.toDate().getTime());
+        setPayments(allPayments);
+      } catch (error) {
+          console.error("Error fetching all payments:", error);
+      } finally {
+          setLoading(false);
       }
     };
+
+    fetchAllData();
   }, [user]);
 
   if (loading) {
