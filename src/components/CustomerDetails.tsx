@@ -230,34 +230,48 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
               </div>
             </CardHeader>
             <CardContent>
-               <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Title</TableHead>
-                        <TableHead>Description</TableHead>
-                        <TableHead className="text-right">Amount</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {works.map(work => (
-                        <TableRow key={work.id}>
-                            <TableCell>{format(work.date.toDate(), 'PP')}</TableCell>
-                            <TableCell className="font-medium">{work.title}</TableCell>
-                            <TableCell>{work.description}</TableCell>
-                            <TableCell className="text-right">{formatCurrency(work.amount)}</TableCell>
-                            <TableCell className="text-right">
+              <div className="space-y-4">
+                {works.map(work => (
+                    <Card key={work.id} className="p-4 flex justify-between items-start hover:bg-muted/50 transition-colors">
+                        <div className="flex-1">
+                            <p className="font-bold text-lg">{work.title}</p>
+                            <p className="text-sm text-muted-foreground">{format(work.date.toDate(), 'PP')}</p>
+                            {work.description && <p className="text-sm mt-2">{work.description}</p>}
+                        </div>
+                        <div className="flex flex-col items-end gap-2 ml-4">
+                           <p className="font-semibold text-xl">{formatCurrency(work.amount)}</p>
+                            <div className="flex items-center">
                                 <WorkForm customerId={customerId} work={work}>
-                                    <Button variant="ghost" size="icon"><Edit className="h-4 w-4"/></Button>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8"><Edit className="h-4 w-4"/></Button>
                                 </WorkForm>
-                                <Button variant="ghost" size="icon" onClick={() => handleDeleteWork(work)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
-                            </TableCell>
-                        </TableRow>
-                    ))}
-                    {works.length === 0 && <TableRow><TableCell colSpan={5} className="text-center">No work entries yet.</TableCell></TableRow>}
-                </TableBody>
-               </Table>
+                                <AlertDialog>
+                                  <AlertDialogTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive"><Trash2 className="h-4 w-4"/></Button>
+                                  </AlertDialogTrigger>
+                                  <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                      <AlertDialogTitle>Delete Work Entry?</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                        This will permanently delete this work entry and update the customer's total billed amount. This action cannot be undone.
+                                      </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                      <AlertDialogAction onClick={() => handleDeleteWork(work)}>Delete</AlertDialogAction>
+                                    </AlertDialogFooter>
+                                  </AlertDialogContent>
+                                </AlertDialog>
+                            </div>
+                        </div>
+                    </Card>
+                ))}
+                {works.length === 0 && (
+                  <div className="text-center py-10 text-muted-foreground">
+                    <p>No work entries yet.</p>
+                    <p className="text-sm">Click "Add Work" to get started.</p>
+                  </div>
+                )}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -272,32 +286,45 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
               </div>
             </CardHeader>
             <CardContent>
-               <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Note</TableHead>
-                        <TableHead className="text-right">Amount</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
+                <div className="space-y-4">
                     {payments.map(payment => (
-                        <TableRow key={payment.id}>
-                            <TableCell>{format(payment.date.toDate(), 'PP')}</TableCell>
-                            <TableCell>{payment.note}</TableCell>
-                            <TableCell className="text-right">{formatCurrency(payment.amount)}</TableCell>
-                            <TableCell className="text-right">
+                        <Card key={payment.id} className="p-4 flex justify-between items-start hover:bg-muted/50 transition-colors">
+                            <div className="flex-1">
+                                <p className="font-semibold text-xl text-green-600">{formatCurrency(payment.amount)}</p>
+                                <p className="text-sm text-muted-foreground">{format(payment.date.toDate(), 'PP')}</p>
+                                {payment.note && <p className="text-sm mt-2">{payment.note}</p>}
+                            </div>
+                            <div className="flex items-center">
                                 <PaymentForm customerId={customerId} payment={payment}>
-                                    <Button variant="ghost" size="icon"><Edit className="h-4 w-4"/></Button>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8"><Edit className="h-4 w-4"/></Button>
                                 </PaymentForm>
-                                <Button variant="ghost" size="icon" onClick={() => handleDeletePayment(payment)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
-                            </TableCell>
-                        </TableRow>
+                                <AlertDialog>
+                                  <AlertDialogTrigger asChild>
+                                     <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive"><Trash2 className="h-4 w-4"/></Button>
+                                  </AlertDialogTrigger>
+                                  <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                      <AlertDialogTitle>Delete Payment Entry?</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                        This will permanently delete this payment entry and update the customer's total paid amount. This action cannot be undone.
+                                      </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                      <AlertDialogAction onClick={() => handleDeletePayment(payment)}>Delete</AlertDialogAction>
+                                    </AlertDialogFooter>
+                                  </AlertDialogContent>
+                                </AlertDialog>
+                            </div>
+                        </Card>
                     ))}
-                    {payments.length === 0 && <TableRow><TableCell colSpan={4} className="text-center">No payment entries yet.</TableCell></TableRow>}
-                </TableBody>
-               </Table>
+                    {payments.length === 0 && (
+                       <div className="text-center py-10 text-muted-foreground">
+                        <p>No payments recorded yet.</p>
+                        <p className="text-sm">Click "Add Payment" to record a payment.</p>
+                      </div>
+                    )}
+                </div>
             </CardContent>
           </Card>
         </TabsContent>
