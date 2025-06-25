@@ -159,4 +159,7 @@ export default function UserLogin() {
           </p>
         </CardContent>
       </Card>
-      <div id="recaptcha-container
+      <div id="recaptcha-container"></div>
+    </main>
+  );
+}

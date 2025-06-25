@@ -329,3 +329,9 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
           </Card>
         </TabsContent>
         <TabsContent value="reminders">
+          <ReminderGenerator customer={customer} payments={payments} />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
