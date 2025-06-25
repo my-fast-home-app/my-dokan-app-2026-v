@@ -330,7 +330,7 @@ export default function UserDashboard() {
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Date</TableHead> <TableHead>Details</TableHead> <TableHead className="text-right">Amount</TableHead>
+                                    <TableHead>Date</TableHead><TableHead>Details</TableHead><TableHead className="text-right">Amount</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -354,7 +354,7 @@ export default function UserDashboard() {
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Date</TableHead> <TableHead>Note</TableHead> <TableHead className="text-right">Amount</TableHead>
+                                    <TableHead>Date</TableHead><TableHead>Note</TableHead><TableHead className="text-right">Amount</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
