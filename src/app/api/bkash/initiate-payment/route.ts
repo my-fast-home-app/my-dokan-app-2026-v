@@ -34,10 +34,8 @@ export async function POST(request: Request) {
         if (appUrl) {
             callbackURL = `${appUrl}/api/bkash/callback`;
         } else {
-            // Fallback for local development if APP_URL is not set
             const host = request.headers.get('host');
-            const isLocal = host?.includes('localhost') || host?.includes('127.0.0.1');
-            const protocol = isLocal ? 'http' : 'https';
+            const protocol = host?.includes('localhost') || host?.includes('127.0.0.1') ? 'http' : 'https';
             callbackURL = `${protocol}://${host}/api/bkash/callback`;
         }
 
@@ -48,7 +46,7 @@ export async function POST(request: Request) {
                 'Content-Type': 'application/json',
                 'Accept': 'application/json',
                 'Authorization': id_token,
-                'x-app-key': process.env.BKASH_APP_KEY!,
+                'X-APP-Key': process.env.BKASH_APP_KEY!,
             },
             body: JSON.stringify({
                 mode: '0011',
