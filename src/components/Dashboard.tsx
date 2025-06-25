@@ -8,7 +8,7 @@ import { useAuth } from './AuthProvider';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
-import { PlusCircle, User, Users, Wallet, Search } from 'lucide-react';
+import { PlusCircle, Users, Search, Hourglass, Receipt } from 'lucide-react';
 import CustomerForm from './CustomerForm';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from './ui/skeleton';
@@ -71,7 +71,7 @@ export default function Dashboard() {
         <Card className="shadow-md">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Due</CardTitle>
-            <Wallet className="h-4 w-4 text-muted-foreground" />
+            <Hourglass className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold">{formatCurrency(stats.totalDue)}</div>}
@@ -80,7 +80,7 @@ export default function Dashboard() {
         <Card className="shadow-md">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Billed</CardTitle>
-            <Wallet className="h-4 w-4 text-muted-foreground" />
+            <Receipt className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold">{formatCurrency(customers.reduce((acc, c) => acc + c.totalBilled, 0))}</div>}
