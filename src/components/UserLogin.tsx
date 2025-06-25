@@ -31,7 +31,7 @@ export default function UserLogin() {
   
   useEffect(() => {
     if (user) {
-      router.push('/');
+      router.push('/dashboard');
     }
   }, [user, router]);
 
@@ -83,7 +83,7 @@ export default function UserLogin() {
       if (window.confirmationResult) {
         await window.confirmationResult.confirm(otp);
         toast({ title: 'Success!', description: 'You have been logged in successfully.' });
-        router.push('/');
+        router.push('/dashboard');
       }
     } catch (error: any) {
       console.error(error);
