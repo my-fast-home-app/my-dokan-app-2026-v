@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import admin from 'firebase-admin';
+import { sendTelegramMessage } from '@/services/telegram';
+import { formatCurrency } from '@/lib/utils';
 
 async function getBkashToken() {
     const response = await fetch(`${process.env.BKASH_BASE_URL}/tokenized/checkout/token/grant`, {
@@ -79,6 +81,9 @@ export async function GET(request: Request) {
                         totalPaid: newTotalPaid,
                         dueAmount: newDueAmount,
                     });
+
+                    const message = `💳 *bKash Payment Received* 💳\n\nCustomer: \`${currentData.name}\`\nAmount: \`${formatCurrency(amount)}\`\nTrxID: \`${executeData.trxID}\`\nNew Due: \`${formatCurrency(newDueAmount)}\``;
+                    await sendTelegramMessage(message);
                 });
                 
                 redirectUrl.searchParams.set('trxID', executeData.trxID);

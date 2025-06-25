@@ -242,7 +242,7 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
             <CardHeader>
               <div className="flex justify-between items-center">
                 <CardTitle>Work Entries</CardTitle>
-                <WorkForm customerId={customerId}>
+                <WorkForm customer={customer}>
                     <Button className="bg-accent hover:bg-accent/90 text-accent-foreground"><PlusCircle className="mr-2 h-4 w-4" /> Add Work</Button>
                 </WorkForm>
               </div>
@@ -259,7 +259,7 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
                         <div className="flex flex-col items-end gap-2 ml-4">
                            <p className="font-semibold text-xl">{formatCurrency(work.amount)}</p>
                             <div className="flex items-center">
-                                <WorkForm customerId={customerId} work={work}>
+                                <WorkForm customer={customer} work={work}>
                                     <Button variant="ghost" size="icon" className="h-8 w-8"><Edit className="h-4 w-4"/></Button>
                                 </WorkForm>
                                 <AlertDialog>
@@ -298,7 +298,7 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
             <CardHeader>
               <div className="flex justify-between items-center">
                 <CardTitle>Payment History</CardTitle>
-                <PaymentForm customerId={customerId}>
+                <PaymentForm customer={customer}>
                     <Button className="bg-accent hover:bg-accent/90 text-accent-foreground"><PlusCircle className="mr-2 h-4 w-4" /> Add Payment</Button>
                 </PaymentForm>
               </div>
@@ -313,7 +313,7 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
                                 {payment.note && <p className="text-sm mt-2">{payment.note}</p>}
                             </div>
                             <div className="flex items-center">
-                                <PaymentForm customerId={customerId} payment={payment}>
+                                <PaymentForm customer={customer} payment={payment}>
                                     <Button variant="ghost" size="icon" className="h-8 w-8"><Edit className="h-4 w-4"/></Button>
                                 </PaymentForm>
                                 <AlertDialog>

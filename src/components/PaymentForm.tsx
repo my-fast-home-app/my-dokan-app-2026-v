@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, doc, Timestamp, runTransaction } from 'firebase/firestore';
+import { collection, addDoc, doc, Timestamp, runTransaction } from 'firestore';
 import { useAuth } from './AuthProvider';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -13,12 +13,13 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import type { Payment } from '@/lib/types';
+import type { Customer, Payment } from '@/lib/types';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { CalendarIcon } from 'lucide-react';
 import { Calendar } from './ui/calendar';
-import { cn } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import { format } from 'date-fns';
+import { sendTelegramMessage } from '@/services/telegram';
 
 const formSchema = z.object({
   amount: z.coerce.number().positive('Amount must be positive.'),
@@ -28,12 +29,12 @@ const formSchema = z.object({
 
 type PaymentFormProps = {
   children: React.ReactNode;
-  customerId: string;
+  customer: Customer;
   payment?: Payment;
   onSuccess?: () => void;
 };
 
-export default function PaymentForm({ children, customerId, payment, onSuccess }: PaymentFormProps) {
+export default function PaymentForm({ children, customer, payment, onSuccess }: PaymentFormProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -53,8 +54,9 @@ export default function PaymentForm({ children, customerId, payment, onSuccess }
     setLoading(true);
     
     try {
+        let newDueAmount = 0;
         await runTransaction(db, async (transaction) => {
-            const customerRef = doc(db, 'customers', customerId);
+            const customerRef = doc(db, 'customers', customer.id);
             const customerDoc = await transaction.get(customerRef);
 
             if (!customerDoc.exists()) {
@@ -66,33 +68,39 @@ export default function PaymentForm({ children, customerId, payment, onSuccess }
 
             if (payment) {
                 // Editing existing payment
-                const paymentRef = doc(db, 'customers', customerId, 'payments', payment.id);
+                const paymentRef = doc(db, 'customers', customer.id, 'payments', payment.id);
                 newTotalPaid = currentData.totalPaid - payment.amount + values.amount;
                 transaction.set(paymentRef, {
                     ...values,
                     date: Timestamp.fromDate(values.date),
                     userId: user.uid,
-                    customerId,
+                    customerId: customer.id,
                 });
             } else {
                 // Adding new payment
-                const paymentRef = doc(collection(db, 'customers', customerId, 'payments'));
+                const paymentRef = doc(collection(db, 'customers', customer.id, 'payments'));
                 newTotalPaid = currentData.totalPaid + values.amount;
                 transaction.set(paymentRef, {
                     ...values,
                     date: Timestamp.fromDate(values.date),
                     userId: user.uid,
-                    customerId,
+                    customerId: customer.id,
                 });
             }
 
-            const newDueAmount = currentData.totalBilled - newTotalPaid;
+            newDueAmount = currentData.totalBilled - newTotalPaid;
             transaction.update(customerRef, {
                 totalPaid: newTotalPaid,
                 dueAmount: newDueAmount,
             });
         });
+        
         toast({ title: 'Success', description: `Payment ${payment ? 'updated' : 'added'} successfully.` });
+        
+        // Send Telegram notification
+        const message = `💸 *Payment Received (Manual)* 💸\n\nCustomer: \`${customer.name}\`\nAmount: \`${formatCurrency(values.amount)}\`\nNew Due: \`${formatCurrency(newDueAmount)}\``;
+        await sendTelegramMessage(message);
+
         form.reset({ amount: 0, date: new Date(), note: '' });
         onSuccess?.();
         setOpen(false);

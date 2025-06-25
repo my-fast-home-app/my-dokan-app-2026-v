@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { db } from '@/lib/firebase';
-import { collection, doc, Timestamp, runTransaction } from 'firebase/firestore';
+import { collection, doc, Timestamp, runTransaction } from 'firestore';
 import { useAuth } from './AuthProvider';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -13,12 +13,13 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import type { Work } from '@/lib/types';
+import type { Customer, Work } from '@/lib/types';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { CalendarIcon } from 'lucide-react';
 import { Calendar } from './ui/calendar';
-import { cn } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import { format } from 'date-fns';
+import { sendTelegramMessage } from '@/services/telegram';
 
 const formSchema = z.object({
   title: z.string().min(2, 'Title is required.'),
@@ -30,12 +31,12 @@ const formSchema = z.object({
 
 type WorkFormProps = {
   children: React.ReactNode;
-  customerId: string;
+  customer: Customer;
   work?: Work;
   onSuccess?: () => void;
 };
 
-export default function WorkForm({ children, customerId, work, onSuccess }: WorkFormProps) {
+export default function WorkForm({ children, customer, work, onSuccess }: WorkFormProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -57,8 +58,11 @@ export default function WorkForm({ children, customerId, work, onSuccess }: Work
     setLoading(true);
 
     try {
+        let newDueAmount = 0;
+        let initialPaymentAmount = 0;
+
         await runTransaction(db, async (transaction) => {
-            const customerRef = doc(db, 'customers', customerId);
+            const customerRef = doc(db, 'customers', customer.id);
             const customerDoc = await transaction.get(customerRef);
 
             if (!customerDoc.exists()) {
@@ -69,20 +73,21 @@ export default function WorkForm({ children, customerId, work, onSuccess }: Work
             
             // Exclude paidAmount from the work data itself
             const { paidAmount, ...workValues } = values;
+            initialPaymentAmount = paidAmount ?? 0;
 
             if (work) {
                 // Editing existing work
-                const workRef = doc(db, 'customers', customerId, 'works', work.id);
+                const workRef = doc(db, 'customers', customer.id, 'works', work.id);
                 const newTotalBilled = currentData.totalBilled - work.amount + values.amount;
                 
                 transaction.set(workRef, {
                     ...workValues,
                     date: Timestamp.fromDate(values.date),
                     userId: user.uid,
-                    customerId,
+                    customerId: customer.id,
                 });
 
-                const newDueAmount = newTotalBilled - currentData.totalPaid;
+                newDueAmount = newTotalBilled - currentData.totalPaid;
                 transaction.update(customerRef, {
                     totalBilled: newTotalBilled,
                     dueAmount: newDueAmount,
@@ -90,7 +95,7 @@ export default function WorkForm({ children, customerId, work, onSuccess }: Work
 
             } else {
                 // Adding new work
-                const workRef = doc(collection(db, 'customers', customerId, 'works'));
+                const workRef = doc(collection(db, 'customers', customer.id, 'works'));
                 
                 const newTotalBilled = currentData.totalBilled + values.amount;
                 let newTotalPaid = currentData.totalPaid;
@@ -99,23 +104,23 @@ export default function WorkForm({ children, customerId, work, onSuccess }: Work
                     ...workValues,
                     date: Timestamp.fromDate(values.date),
                     userId: user.uid,
-                    customerId,
+                    customerId: customer.id,
                 });
 
                 // If there's an initial payment, create a payment entry and update totalPaid
-                if (paidAmount && paidAmount > 0) {
-                    const paymentRef = doc(collection(db, 'customers', customerId, 'payments'));
-                    newTotalPaid += paidAmount;
+                if (initialPaymentAmount > 0) {
+                    const paymentRef = doc(collection(db, 'customers', customer.id, 'payments'));
+                    newTotalPaid += initialPaymentAmount;
                     transaction.set(paymentRef, {
-                        amount: paidAmount,
+                        amount: initialPaymentAmount,
                         date: Timestamp.fromDate(values.date),
                         note: `Initial payment for: ${values.title}`,
                         userId: user.uid,
-                        customerId,
+                        customerId: customer.id,
                     });
                 }
                 
-                const newDueAmount = newTotalBilled - newTotalPaid;
+                newDueAmount = newTotalBilled - newTotalPaid;
                 transaction.update(customerRef, {
                     totalBilled: newTotalBilled,
                     totalPaid: newTotalPaid,
@@ -125,6 +130,12 @@ export default function WorkForm({ children, customerId, work, onSuccess }: Work
         });
 
         toast({ title: 'Success', description: `Work entry ${work ? 'updated' : 'added'} successfully.` });
+
+        if (initialPaymentAmount > 0 && !work) {
+            const message = `💸 *Initial Payment Received* 💸\n\nFor Work: \`${values.title}\`\nCustomer: \`${customer.name}\`\nAmount: \`${formatCurrency(initialPaymentAmount)}\`\nNew Due: \`${formatCurrency(newDueAmount)}\``;
+            await sendTelegramMessage(message);
+        }
+
         form.reset({ title: '', description: '', amount: 0, paidAmount: 0, date: new Date() });
         onSuccess?.();
         setOpen(false);

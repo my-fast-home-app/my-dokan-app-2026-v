@@ -3,6 +3,7 @@
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import admin from 'firebase-admin';
+import { sendTelegramMessage } from '@/services/telegram';
 
 export async function POST(request: Request) {
     try {
@@ -11,6 +12,10 @@ export async function POST(request: Request) {
         if (!customerId || !phone) {
             return NextResponse.json({ error: 'Customer ID and phone are required.' }, { status: 400 });
         }
+        
+        const customerRef = adminDb.collection('customers').doc(customerId);
+        const customerDoc = await customerRef.get();
+        const customerData = customerDoc.exists ? customerDoc.data() : null;
 
         // 1. Delete from Firebase Auth
         const customerEmail = `+88${phone}@customer.lekhajokha`;
@@ -25,7 +30,6 @@ export async function POST(request: Request) {
         }
 
         // 2. Delete from Firestore (including subcollections)
-        const customerRef = adminDb.collection('customers').doc(customerId);
         const worksRef = customerRef.collection('works');
         const paymentsRef = customerRef.collection('payments');
 
@@ -42,6 +46,11 @@ export async function POST(request: Request) {
         batch.delete(customerRef);
 
         await batch.commit();
+
+        if (customerData) {
+            const message = `🗑️ *Customer Deleted* 🗑️\n\nAn admin has deleted a customer:\nName: \`${customerData.name}\`\nPhone: \`+88${customerData.phone}\``;
+            await sendTelegramMessage(message);
+        }
 
         return NextResponse.json({ message: 'Customer deleted successfully.' });
 
