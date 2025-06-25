@@ -13,13 +13,14 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import type { Customer, Work } from '@/lib/types';
+import { type Customer, type Work, workStatuses, type WorkStatus } from '@/lib/types';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { CalendarIcon } from 'lucide-react';
 import { Calendar } from './ui/calendar';
 import { cn, formatCurrency } from '@/lib/utils';
 import { format } from 'date-fns';
 import { sendTelegramMessage } from '@/services/telegram';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 const formSchema = z.object({
   title: z.string().min(2, 'Title is required.'),
@@ -27,6 +28,7 @@ const formSchema = z.object({
   amount: z.coerce.number().positive('Amount must be positive.'),
   paidAmount: z.coerce.number().min(0).optional(),
   date: z.date(),
+  status: z.enum(workStatuses).default('কাজ শুরু করা হয়েছে'),
 });
 
 type WorkFormProps = {
@@ -50,6 +52,7 @@ export default function WorkForm({ children, customer, work, onSuccess }: WorkFo
       amount: work?.amount ?? 0,
       paidAmount: 0,
       date: work ? work.date.toDate() : new Date(),
+      status: work?.status ?? 'কাজ শুরু করা হয়েছে',
     },
   });
 
@@ -60,6 +63,7 @@ export default function WorkForm({ children, customer, work, onSuccess }: WorkFo
     try {
         let newDueAmount = 0;
         let initialPaymentAmount = 0;
+        let isNewWork = !work;
 
         await runTransaction(db, async (transaction) => {
             const customerRef = doc(db, 'customers', customer.id);
@@ -71,7 +75,6 @@ export default function WorkForm({ children, customer, work, onSuccess }: WorkFo
 
             const currentData = customerDoc.data();
             
-            // Exclude paidAmount from the work data itself
             const { paidAmount, ...workValues } = values;
             initialPaymentAmount = paidAmount ?? 0;
 
@@ -107,7 +110,6 @@ export default function WorkForm({ children, customer, work, onSuccess }: WorkFo
                     customerId: customer.id,
                 });
 
-                // If there's an initial payment, create a payment entry and update totalPaid
                 if (initialPaymentAmount > 0) {
                     const paymentRef = doc(collection(db, 'customers', customer.id, 'payments'));
                     newTotalPaid += initialPaymentAmount;
@@ -131,12 +133,17 @@ export default function WorkForm({ children, customer, work, onSuccess }: WorkFo
 
         toast({ title: 'Success', description: `Work entry ${work ? 'updated' : 'added'} successfully.` });
 
-        if (initialPaymentAmount > 0 && !work) {
-            const message = `💸 *Initial Payment Received* 💸\n\nFor Work: \`${values.title}\`\nCustomer: \`${customer.name}\`\nAmount: \`${formatCurrency(initialPaymentAmount)}\`\nNew Due: \`${formatCurrency(newDueAmount)}\``;
-            await sendTelegramMessage(message);
+        if (isNewWork) {
+            const workMessage = `📝 নতুন কাজ যোগ করা হয়েছে 📝\nকাজ: ${values.title}\nগ্রাহক: ${customer.name}\nপরিমাণ: ${formatCurrency(values.amount)}\nস্ট্যাটাস: ${values.status}\nনতুন বকেয়া: ${formatCurrency(newDueAmount)}`;
+            await sendTelegramMessage(workMessage);
+
+            if (initialPaymentAmount > 0) {
+                const paymentMessage = `💸 প্রাথমিক পেমেন্ট 💸\nকাজের জন্য: ${values.title}\nগ্রাহক: ${customer.name}\nপরিমাণ: ${formatCurrency(initialPaymentAmount)}\nনতুন বকেয়া: ${formatCurrency(newDueAmount)}`;
+                await sendTelegramMessage(paymentMessage);
+            }
         }
 
-        form.reset({ title: '', description: '', amount: 0, paidAmount: 0, date: new Date() });
+        form.reset({ title: '', description: '', amount: 0, paidAmount: 0, date: new Date(), status: 'কাজ শুরু করা হয়েছে' });
         onSuccess?.();
         setOpen(false);
     } catch (error) {
@@ -157,6 +164,7 @@ export default function WorkForm({ children, customer, work, onSuccess }: WorkFo
                 amount: work?.amount ?? 0,
                 paidAmount: 0,
                 date: work ? work.date.toDate() : new Date(),
+                status: work?.status ?? 'কাজ শুরু করা হয়েছে',
             });
         }
     }}>
@@ -221,6 +229,28 @@ export default function WorkForm({ children, customer, work, onSuccess }: WorkFo
                 )}
               />
             )}
+             <FormField
+              control={form.control}
+              name="status"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Work Status</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a status" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {workStatuses.map(status => (
+                        <SelectItem key={status} value={status}>{status}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="date"

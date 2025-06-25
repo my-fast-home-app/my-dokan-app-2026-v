@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { doc, onSnapshot, collection, query, orderBy, deleteDoc, runTransaction } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { Customer, Work, Payment } from '@/lib/types';
+import { type Customer, type Work, type Payment, type WorkStatus } from '@/lib/types';
 import { useAuth } from './AuthProvider';
 import { useRouter } from 'next/navigation';
 import { Button } from './ui/button';
@@ -30,6 +30,20 @@ import PaymentForm from './PaymentForm';
 import ReminderGenerator from './ReminderGenerator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { formatCurrency } from '@/lib/utils';
+import { Badge } from './ui/badge';
+
+const getStatusVariant = (status: WorkStatus): 'default' | 'secondary' | 'accent' | 'destructive' => {
+    switch (status) {
+        case 'কাজ শুরু করা হয়েছে':
+            return 'secondary';
+        case 'কাজ জমা দেয়া হয়েছে':
+            return 'default';
+        case 'কাজ সম্পন্ন করা হয়েছে':
+            return 'accent';
+        default:
+            return 'secondary';
+    }
+};
 
 export default function CustomerDetails({ customerId }: { customerId: string }) {
   const { user } = useAuth();
@@ -252,7 +266,10 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
                 {works.map(work => (
                     <Card key={work.id} className="p-4 flex justify-between items-start hover:bg-muted/50 transition-colors">
                         <div className="flex-1">
-                            <p className="font-bold text-lg">{work.title}</p>
+                            <div className="flex items-center gap-4 mb-1">
+                                <p className="font-bold text-lg">{work.title}</p>
+                                {work.status && <Badge variant={getStatusVariant(work.status)}>{work.status}</Badge>}
+                            </div>
                             <p className="text-sm text-muted-foreground">{format(work.date.toDate(), 'PP')}</p>
                             {work.description && <p className="text-sm mt-2">{work.description}</p>}
                         </div>

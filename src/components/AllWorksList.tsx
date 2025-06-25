@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { Work } from '@/lib/types';
+import { type Work, type WorkStatus } from '@/lib/types';
 import { useAuth } from './AuthProvider';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
@@ -11,10 +11,24 @@ import { Skeleton } from './ui/skeleton';
 import { formatCurrency } from '@/lib/utils';
 import { format } from 'date-fns';
 import { useRouter } from 'next/navigation';
+import { Badge } from './ui/badge';
 
 interface EnrichedWork extends Work {
   customerName?: string;
 }
+
+const getStatusVariant = (status: WorkStatus): 'default' | 'secondary' | 'accent' | 'destructive' => {
+    switch (status) {
+        case 'কাজ শুরু করা হয়েছে':
+            return 'secondary';
+        case 'কাজ জমা দেয়া হয়েছে':
+            return 'default';
+        case 'কাজ সম্পন্ন করা হয়েছে':
+            return 'accent';
+        default:
+            return 'secondary';
+    }
+};
 
 export default function AllWorksList() {
   const { user } = useAuth();
@@ -105,6 +119,7 @@ export default function AllWorksList() {
                     <TableHead>Date</TableHead>
                     <TableHead>Customer</TableHead>
                     <TableHead>Work Title</TableHead>
+                    <TableHead>Status</TableHead>
                     <TableHead className="text-right">Amount</TableHead>
                 </TableRow>
             </TableHeader>
@@ -114,12 +129,15 @@ export default function AllWorksList() {
                         <TableCell>{format(work.date.toDate(), 'PP')}</TableCell>
                         <TableCell className="font-medium">{work.customerName}</TableCell>
                         <TableCell>{work.title}</TableCell>
+                        <TableCell>
+                           {work.status && <Badge variant={getStatusVariant(work.status)}>{work.status}</Badge>}
+                        </TableCell>
                         <TableCell className="text-right font-medium">{formatCurrency(work.amount)}</TableCell>
                     </TableRow>
                 ))}
                 {works.length === 0 && (
                     <TableRow>
-                        <TableCell colSpan={4} className="text-center text-muted-foreground py-10">
+                        <TableCell colSpan={5} className="text-center text-muted-foreground py-10">
                             No work history found.
                         </TableCell>
                     </TableRow>
