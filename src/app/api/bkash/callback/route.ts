@@ -43,7 +43,7 @@ export async function GET(request: Request) {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
                     'Authorization': id_token,
-                    'X-APP-Key': app_key,
+                    'x-app-key': app_key,
                 },
                 body: JSON.stringify({ paymentID })
             });
