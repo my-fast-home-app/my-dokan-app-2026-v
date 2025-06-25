@@ -45,6 +45,7 @@ export interface BloodDonor {
   lastDonationDate: Timestamp;
   isAvailable: boolean;
   userId: string;
+  totalDonations?: number;
 }
 
 export interface AppNotification {

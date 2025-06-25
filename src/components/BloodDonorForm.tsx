@@ -35,6 +35,7 @@ const formSchema = z.object({
   bloodGroup: z.string().min(1, 'Blood group is required.'),
   lastDonationDate: z.date(),
   isAvailable: z.boolean().default(true),
+  totalDonations: z.coerce.number().min(0, 'Total donations cannot be negative.').default(0),
 });
 
 type BloodDonorFormProps = {
@@ -60,6 +61,7 @@ export default function BloodDonorForm({ children, donor, onSuccess }: BloodDono
       bloodGroup: donor?.bloodGroup ?? '',
       lastDonationDate: donor ? donor.lastDonationDate.toDate() : new Date(),
       isAvailable: donor?.isAvailable ?? true,
+      totalDonations: donor?.totalDonations ?? 0,
     },
   });
   
@@ -166,6 +168,19 @@ export default function BloodDonorForm({ children, donor, onSuccess }: BloodDono
                   <FormLabel>Address</FormLabel>
                   <FormControl>
                     <Input placeholder="e.g. Dhaka, Bangladesh" {...field} disabled={loading} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="totalDonations"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Total Donations</FormLabel>
+                  <FormControl>
+                    <Input type="number" placeholder="e.g., 5" {...field} disabled={loading} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

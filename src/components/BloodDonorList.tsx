@@ -7,7 +7,7 @@ import type { BloodDonor } from '@/lib/types';
 import { useAuth } from './AuthProvider';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
-import { Search, Droplet, Phone, MapPin, Calendar, PlusCircle, Edit, Trash2, Loader2 } from 'lucide-react';
+import { Search, Droplet, Phone, MapPin, Calendar, PlusCircle, Edit, Trash2, Loader2, Repeat } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { Button } from './ui/button';
 import { format } from 'date-fns';
@@ -46,9 +46,7 @@ export default function BloodDonorList({ isReadOnly = false, adminId }: { isRead
     }
     setLoading(true);
     
-    // Query all donors. We will filter by ownerId on the client side
-    // to avoid needing a composite index for different users.
-    const q = query(collection(db, 'blood_donors'));
+    const q = query(collection(db, 'blood_donors'), where('userId', '==', ownerId));
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const allDonors: BloodDonor[] = [];
@@ -56,13 +54,10 @@ export default function BloodDonorList({ isReadOnly = false, adminId }: { isRead
         allDonors.push({ id: doc.id, ...doc.data() } as BloodDonor);
       });
 
-      // Filter by ownerId on the client side.
-      const userDonors = allDonors.filter(donor => donor.userId === ownerId);
-      
       // Sort the filtered donors.
-      userDonors.sort((a, b) => a.name.localeCompare(b.name));
+      allDonors.sort((a, b) => a.name.localeCompare(b.name));
       
-      setDonors(userDonors);
+      setDonors(allDonors);
       setLoading(false);
     }, (error) => {
         console.error("Error fetching blood donors snapshot:", error);
@@ -157,6 +152,7 @@ export default function BloodDonorList({ isReadOnly = false, adminId }: { isRead
                     <p className="flex items-center gap-2"><Phone className="h-4 w-4" /> {donor.phone}</p>
                     <p className="flex items-center gap-2"><MapPin className="h-4 w-4" /> {donor.address}</p>
                     <p className="flex items-center gap-2"><Calendar className="h-4 w-4" /> শেষ রক্তদান: {format(donor.lastDonationDate.toDate(), 'PP')}</p>
+                    <p className="flex items-center gap-2"><Repeat className="h-4 w-4" /> মোট রক্তদান: {donor.totalDonations ?? 0}</p>
                 </div>
               </div>
               {!isReadOnly && (
