@@ -5,7 +5,6 @@ import { collection, query, onSnapshot, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Customer } from '@/lib/types';
 import { useAuth } from './AuthProvider';
-import Header from './Header';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
@@ -58,103 +57,98 @@ export default function Dashboard() {
   }, [customers]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      <Header />
-      <main className="flex-1 container py-8 px-4 sm:px-6 lg:px-8">
-        <div className="space-y-8">
-          <div className="grid gap-4 md:grid-cols-3">
-            <Card className="shadow-md">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Customers</CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold">{stats.totalCustomers}</div>}
-              </CardContent>
-            </Card>
-            <Card className="shadow-md">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Due</CardTitle>
-                <Wallet className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold">{formatCurrency(stats.totalDue)}</div>}
-              </CardContent>
-            </Card>
-            <Card className="shadow-md">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Billed</CardTitle>
-                <Wallet className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold">{formatCurrency(customers.reduce((acc, c) => acc + c.totalBilled, 0))}</div>}
-              </CardContent>
-            </Card>
+    <div className="space-y-8">
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card className="shadow-md">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Customers</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold">{stats.totalCustomers}</div>}
+          </CardContent>
+        </Card>
+        <Card className="shadow-md">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Due</CardTitle>
+            <Wallet className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold">{formatCurrency(stats.totalDue)}</div>}
+          </CardContent>
+        </Card>
+        <Card className="shadow-md">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Billed</CardTitle>
+            <Wallet className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold">{formatCurrency(customers.reduce((acc, c) => acc + c.totalBilled, 0))}</div>}
+          </CardContent>
+        </Card>
+      </div>
+      
+      <Card className="shadow-lg">
+        <CardHeader>
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+            <CardTitle className="text-xl">Customers</CardTitle>
+            <div className="flex w-full md:w-auto gap-2">
+              <div className="relative w-full md:w-64">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
+                <Input
+                  placeholder="Search by name or phone"
+                  className="pl-9"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+              <CustomerForm>
+                <Button className="bg-accent hover:bg-accent/90 text-accent-foreground">
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  Add Customer
+                </Button>
+              </CustomerForm>
+            </div>
           </div>
-          
-          <Card className="shadow-lg">
-            <CardHeader>
-              <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-                <CardTitle className="text-xl">Customers</CardTitle>
-                <div className="flex w-full md:w-auto gap-2">
-                  <div className="relative w-full md:w-64">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
-                    <Input
-                      placeholder="Search by name or phone"
-                      className="pl-9"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                    />
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {loading && Array.from({ length: 4 }).map((_, i) => (
+              <Card key={i} className="p-4 space-y-3">
+                <Skeleton className="h-6 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-4 w-full" />
+              </Card>
+            ))}
+            {!loading && filteredCustomers.map(customer => (
+              <Card 
+                key={customer.id} 
+                className="p-4 flex flex-col justify-between hover:shadow-xl hover:border-primary transition-all cursor-pointer"
+                onClick={() => router.push(`/customers/${customer.id}`)}
+              >
+                <div>
+                  <div className="flex items-start justify-between">
+                    <h3 className="font-bold text-lg font-headline">{customer.name}</h3>
+                    <div className={`text-xs font-bold p-1 rounded ${customer.dueAmount > 0 ? 'text-destructive-foreground bg-destructive/80' : 'text-green-800 bg-green-200'}`}>
+                      {customer.dueAmount > 0 ? 'DUE' : 'PAID'}
+                    </div>
                   </div>
-                  <CustomerForm>
-                    <Button className="bg-accent hover:bg-accent/90 text-accent-foreground">
-                      <PlusCircle className="mr-2 h-4 w-4" />
-                      Add Customer
-                    </Button>
-                  </CustomerForm>
+                  <p className="text-sm text-muted-foreground">{customer.phone}</p>
+                  <p className="text-sm text-muted-foreground truncate">{customer.address}</p>
                 </div>
+                <div className="mt-4 border-t pt-2">
+                  <div className="text-sm">Due: <span className="font-bold">{formatCurrency(customer.dueAmount)}</span></div>
+                </div>
+              </Card>
+            ))}
+            {!loading && filteredCustomers.length === 0 && (
+              <div className="col-span-full text-center py-10">
+                <p className="text-muted-foreground">No customers found.</p>
               </div>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {loading && Array.from({ length: 4 }).map((_, i) => (
-                  <Card key={i} className="p-4 space-y-3">
-                    <Skeleton className="h-6 w-3/4" />
-                    <Skeleton className="h-4 w-1/2" />
-                    <Skeleton className="h-4 w-full" />
-                  </Card>
-                ))}
-                {!loading && filteredCustomers.map(customer => (
-                  <Card 
-                    key={customer.id} 
-                    className="p-4 flex flex-col justify-between hover:shadow-xl hover:border-primary transition-all cursor-pointer"
-                    onClick={() => router.push(`/customers/${customer.id}`)}
-                  >
-                    <div>
-                      <div className="flex items-start justify-between">
-                        <h3 className="font-bold text-lg font-headline">{customer.name}</h3>
-                        <div className={`text-xs font-bold p-1 rounded ${customer.dueAmount > 0 ? 'text-destructive-foreground bg-destructive/80' : 'text-green-800 bg-green-200'}`}>
-                          {customer.dueAmount > 0 ? 'DUE' : 'PAID'}
-                        </div>
-                      </div>
-                      <p className="text-sm text-muted-foreground">{customer.phone}</p>
-                      <p className="text-sm text-muted-foreground truncate">{customer.address}</p>
-                    </div>
-                    <div className="mt-4 border-t pt-2">
-                      <div className="text-sm">Due: <span className="font-bold">{formatCurrency(customer.dueAmount)}</span></div>
-                    </div>
-                  </Card>
-                ))}
-                {!loading && filteredCustomers.length === 0 && (
-                  <div className="col-span-full text-center py-10">
-                    <p className="text-muted-foreground">No customers found.</p>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </main>
+            )}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

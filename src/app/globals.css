@@ -4,17 +4,17 @@
 
 @layer base {
   :root {
-    --background: 210 100% 97%; /* Very Light Blue */
-    --foreground: 215 28% 18%; /* Dark Gray-Blue */
+    --background: 220 50% 98%; /* Very Light Cool Gray */
+    --foreground: 220 20% 15%; /* Dark Blue-Gray */
 
     --card: 0 0% 100%;
-    --card-foreground: 215 28% 18%;
+    --card-foreground: 220 20% 15%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 215 28% 18%;
+    --popover-foreground: 220 20% 15%;
 
-    --primary: 212 71% 59%; /* Saturated Blue */
-    --primary-foreground: 0 0% 100%;
+    --primary: 195 85% 41%; /* Cyan/Teal */
+    --primary-foreground: 210 40% 98%;
 
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
@@ -22,7 +22,7 @@
     --muted: 210 40% 96.1%;
     --muted-foreground: 215.4 16.3% 46.9%;
 
-    --accent: 30 71% 59%; /* Orange */
+    --accent: 340 82% 52%; /* Vibrant Pink/Magenta */
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84.2% 60.2%;
@@ -30,9 +30,17 @@
 
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 212 71% 59%;
+    --ring: 195 85% 41%;
 
     --radius: 0.5rem;
+
+    /* Sidebar Variables */
+    --sidebar-background: 220 20% 12%;
+    --sidebar-foreground: 220 20% 85%;
+    --sidebar-border: 220 20% 20%;
+    --sidebar-accent: 195 85% 41%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-ring: 195 85% 41%;
   }
 
   .dark {
@@ -42,19 +50,27 @@
     --card-foreground: 210 40% 98%;
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
-    --primary: 212 71% 59%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 195 85% 41%;
+    --primary-foreground: 210 40% 98%;
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
     --muted: 217.2 32.6% 17.5%;
     --muted-foreground: 215 20.2% 65.1%;
-    --accent: 30 71% 59%;
+    --accent: 340 82% 52%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
-    --ring: 212 71% 59%;
+    --ring: 195 85% 41%;
+
+    /* Dark Sidebar Variables */
+    --sidebar-background: 222.2 84% 4.9%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-border: 217.2 32.6% 17.5%;
+    --sidebar-accent: 195 85% 41%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-ring: 195 85% 41%;
   }
 }
 

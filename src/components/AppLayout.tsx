@@ -1,0 +1,108 @@
+'use client';
+
+import {
+  SidebarProvider,
+  Sidebar,
+  SidebarHeader,
+  SidebarContent,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarInset,
+  SidebarTrigger,
+  SidebarFooter,
+} from '@/components/ui/sidebar';
+import { usePathname, useRouter } from 'next/navigation';
+import { LayoutDashboard, BookCopy, LogOut } from 'lucide-react';
+import { useAuth } from './AuthProvider';
+import { signOut } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { Button } from './ui/button';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user } = useAuth();
+
+  const handleSignOut = async () => {
+    if (auth) {
+      await signOut(auth);
+    }
+    router.push('/login');
+  };
+
+  const getInitials = (email: string | null | undefined) => {
+    return email ? email.substring(0, 2).toUpperCase() : '..';
+  }
+
+  return (
+    <SidebarProvider>
+      <Sidebar>
+        <SidebarHeader>
+            <div className="flex items-center gap-3 p-2">
+                <div className="p-2 bg-primary rounded-lg">
+                    <BookCopy className="w-6 h-6 text-primary-foreground" />
+                </div>
+                <h1 className="text-2xl font-bold font-headline text-sidebar-foreground">Lekha-Jokha</h1>
+            </div>
+        </SidebarHeader>
+        <SidebarContent>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                onClick={() => router.push('/')}
+                isActive={pathname === '/'}
+                tooltip="Dashboard"
+              >
+                <LayoutDashboard />
+                <span>Dashboard</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarContent>
+        <SidebarFooter>
+            {user && (
+                <div className="flex items-center gap-2 p-2 rounded-md m-2 hover:bg-sidebar-border">
+                    <Avatar className="h-10 w-10">
+                        <AvatarImage src={user.photoURL ?? ''} alt={user.displayName ?? 'User'} />
+                        <AvatarFallback>{getInitials(user.email)}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 overflow-hidden">
+                        <p className="text-sm font-medium leading-none truncate text-sidebar-foreground">{user.displayName ?? 'User'}</p>
+                        <p className="text-xs leading-none text-muted-foreground truncate">
+                            {user.email}
+                        </p>
+                    </div>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                           <Button variant="ghost" size="icon" onClick={handleSignOut} className="h-8 w-8 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+                              <LogOut className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" align="center">
+                          <p>Log Out</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                </div>
+            )}
+        </SidebarFooter>
+      </Sidebar>
+      <SidebarInset>
+        <header className="flex items-center justify-between p-4 border-b bg-background sticky top-0 z-10 md:hidden">
+          <div className="flex items-center gap-2">
+            <BookCopy className="w-6 h-6 text-primary" />
+            <h1 className="text-xl font-bold font-headline">Lekha-Jokha</h1>
+          </div>
+          <SidebarTrigger />
+        </header>
+        <main className="p-4 sm:p-6 lg:p-8">
+            {children}
+        </main>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}

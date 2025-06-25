@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { usePathname, useRouter } from 'next/navigation';
+import AppLayout from './AppLayout';
 
 interface AuthContextType {
   user: User | null;
@@ -49,10 +50,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       </div>
     );
   }
+  
+  const isLoginPage = pathname === '/login';
 
   return (
     <AuthContext.Provider value={{ user, loading }}>
-      {children}
+      {isLoginPage ? children : <AppLayout>{children}</AppLayout>}
     </AuthContext.Provider>
   );
 };
