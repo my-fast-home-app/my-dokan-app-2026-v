@@ -1,20 +1,21 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, query, where, onSnapshot, doc, getDocs, orderBy } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc, getDocs, orderBy, Timestamp } from 'firebase/firestore';
 import { db, auth, app } from '@/lib/firebase';
 import { useAuth } from './AuthProvider';
 import { signOut, updatePassword } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
-import type { Customer, Work, Payment } from '@/lib/types';
+import type { Customer, Work, Payment, AppNotification } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
 import { Button } from './ui/button';
 import { Skeleton } from './ui/skeleton';
 import { formatCurrency } from '@/lib/utils';
-import { format } from 'date-fns';
-import { LogOut, KeyRound, Loader2 } from 'lucide-react';
+import { format, formatDistanceToNow } from 'date-fns';
+import { LogOut, KeyRound, Loader2, Bell } from 'lucide-react';
 import Image from 'next/image';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -42,6 +43,7 @@ export default function UserDashboard() {
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [works, setWorks] = useState<Work[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
@@ -53,13 +55,10 @@ export default function UserDashboard() {
   });
 
   useEffect(() => {
-    // Register service worker and request permission
     registerServiceWorker();
     if (customer) {
         requestNotificationPermissionAndSaveToken(customer.id);
     }
-
-    // Set up foreground message listener
     let unsubscribe: (() => void) | undefined;
     if (app && 'Notification' in window && Notification.permission === 'granted') {
         const messaging = getMessaging(app);
@@ -71,11 +70,8 @@ export default function UserDashboard() {
             });
         });
     }
-    
     return () => {
-        if (unsubscribe) {
-            unsubscribe();
-        }
+        if (unsubscribe) unsubscribe();
     };
   }, [customer, toast]);
 
@@ -123,12 +119,27 @@ export default function UserDashboard() {
         const unsubPayments = onSnapshot(paymentsQuery, (snapshot) => {
           setPayments(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Payment)));
         });
+
+        const sevenDaysAgo = new Date();
+        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+        const sevenDaysAgoTimestamp = Timestamp.fromDate(sevenDaysAgo);
+
+        const notificationsQuery = query(
+            collection(db, 'customers', customerData.id, 'notifications'),
+            where('timestamp', '>=', sevenDaysAgoTimestamp),
+            orderBy('timestamp', 'desc')
+        );
+        const unsubNotifications = onSnapshot(notificationsQuery, (snapshot) => {
+            const fetchedNotifications = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as AppNotification));
+            setNotifications(fetchedNotifications);
+        });
         
         setLoading(false);
         return () => {
           unsubCustomer();
           unsubWorks();
           unsubPayments();
+          unsubNotifications();
         };
 
       } catch (e) {
@@ -137,26 +148,16 @@ export default function UserDashboard() {
         setLoading(false);
       }
     };
-
     fetchCustomerData();
-
   }, [user, authLoading]);
 
   const handleSignOut = async () => {
     if (auth) {
       if (customer) {
-        const message = `👤 User Logout Alert 👤
-
-A user has logged out: ${customer.name}
-User Name: ${customer.name}
-Phone: +88${customer.phone}
-Total Paid: ${formatCurrency(customer.totalPaid)}
-Due Amount User: ${formatCurrency(customer.dueAmount)}`;
+        const message = `👤 User Logout 👤\n\nUser: ${customer.name}\nPhone: +88${customer.phone}\nTotal Paid: ${formatCurrency(customer.totalPaid)}\nDue Amount: ${formatCurrency(customer.dueAmount)}`;
         await sendTelegramMessage(message);
       } else if (user) {
-        await sendTelegramMessage(`👋 User Logout Alert 👋
-
-A user with email ${user.email} has logged out.`);
+        await sendTelegramMessage(`👋 User Logout Alert 👋\n\nA user with email ${user.email} has logged out.`);
       }
       await signOut(auth);
     }
@@ -164,13 +165,15 @@ A user with email ${user.email} has logged out.`);
   };
 
   const handlePasswordChange = async (values: z.infer<typeof passwordFormSchema>) => {
-    if (!user) {
+    if (!user || !customer) {
       toast({ title: 'Error', description: 'You are not logged in.', variant: 'destructive' });
       return;
     }
     try {
       await updatePassword(user, values.newPassword);
       toast({ title: 'Success', description: 'Your password has been updated.' });
+      const message = `🔑 Password Changed 🔑\n\nUser: ${customer.name}\nPhone: +88${customer.phone} has just changed their password.`;
+      await sendTelegramMessage(message);
       passwordForm.reset();
       setIsPasswordDialogOpen(false);
     } catch (error: any) {
@@ -185,7 +188,6 @@ A user with email ${user.email} has logged out.`);
   const handleBkashPayment = async () => {
     if (!customer || customer.dueAmount <= 0) return;
     setIsPaying(true);
-
     try {
       const response = await fetch('/api/bkash/initiate-payment', {
         method: 'POST',
@@ -196,24 +198,17 @@ A user with email ${user.email} has logged out.`);
           invoiceId: `inv-${customer.id}-${Date.now()}`
         })
       });
-
       const data = await response.json();
-
       if (response.ok && data.bkashURL) {
         window.location.href = data.bkashURL;
       } else {
         throw new Error(data.error || 'Failed to initiate bKash payment.');
       }
     } catch (error: any) {
-      toast({
-        title: 'Payment Error',
-        description: error.message,
-        variant: 'destructive',
-      });
+      toast({ title: 'Payment Error', description: error.message, variant: 'destructive' });
       setIsPaying(false);
     }
   };
-
 
   if (loading || authLoading) {
     return (
@@ -227,9 +222,7 @@ A user with email ${user.email} has logged out.`);
      return (
       <div className="container mx-auto p-4 sm:p-6 lg:p-8 text-center">
         <Card className="max-w-md mx-auto mt-10">
-            <CardHeader>
-                <CardTitle className="text-destructive">Access Error</CardTitle>
-            </CardHeader>
+            <CardHeader> <CardTitle className="text-destructive">Access Error</CardTitle> </CardHeader>
             <CardContent>
                 <p className="text-muted-foreground">{error}</p>
                 <Button onClick={handleSignOut} className="mt-6">
@@ -241,9 +234,7 @@ A user with email ${user.email} has logged out.`);
     );
   }
 
-  if (!customer) {
-    return null; // Should be handled by error state or redirect
-  }
+  if (!customer) return null;
 
   return (
     <div className="container mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
@@ -252,59 +243,27 @@ A user with email ${user.email} has logged out.`);
             <div className="flex items-center gap-2">
               <Dialog open={isPasswordDialogOpen} onOpenChange={setIsPasswordDialogOpen}>
                 <DialogTrigger asChild>
-                  <Button variant="outline">
-                    <KeyRound className="mr-2 h-4 w-4" />
-                    Change Password
-                  </Button>
+                  <Button variant="outline"> <KeyRound className="mr-2 h-4 w-4" /> Change Password </Button>
                 </DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
                     <DialogTitle>Change Your Password</DialogTitle>
-                    <DialogDescription>
-                      Enter and confirm your new password below.
-                    </DialogDescription>
+                    <DialogDescription> Enter and confirm your new password below. </DialogDescription>
                   </DialogHeader>
                   <Form {...passwordForm}>
                     <form onSubmit={passwordForm.handleSubmit(handlePasswordChange)} className="space-y-4 py-4">
-                      <FormField
-                        control={passwordForm.control}
-                        name="newPassword"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>New Password</FormLabel>
-                            <FormControl>
-                              <Input type="password" placeholder="••••••••" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={passwordForm.control}
-                        name="confirmPassword"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Confirm New Password</FormLabel>
-                            <FormControl>
-                              <Input type="password" placeholder="••••••••" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <DialogFooter>
-                        <Button type="submit" disabled={passwordForm.formState.isSubmitting}>
-                          {passwordForm.formState.isSubmitting ? 'Saving...' : 'Save Password'}
-                        </Button>
-                      </DialogFooter>
+                      <FormField control={passwordForm.control} name="newPassword" render={({ field }) => (
+                          <FormItem> <FormLabel>New Password</FormLabel> <FormControl> <Input type="password" placeholder="••••••••" {...field} /> </FormControl> <FormMessage /> </FormItem>
+                      )}/>
+                      <FormField control={passwordForm.control} name="confirmPassword" render={({ field }) => (
+                          <FormItem> <FormLabel>Confirm New Password</FormLabel> <FormControl> <Input type="password" placeholder="••••••••" {...field} /> </FormControl> <FormMessage /> </FormItem>
+                      )}/>
+                      <DialogFooter> <Button type="submit" disabled={passwordForm.formState.isSubmitting}> {passwordForm.formState.isSubmitting ? 'Saving...' : 'Save Password'} </Button> </DialogFooter>
                     </form>
                   </Form>
                 </DialogContent>
               </Dialog>
-              <Button variant="outline" onClick={handleSignOut}>
-                  <LogOut className="mr-2 h-4 w-4" />
-                  Sign Out
-              </Button>
+              <Button variant="outline" onClick={handleSignOut}> <LogOut className="mr-2 h-4 w-4" /> Sign Out </Button>
             </div>
         </header>
 
@@ -313,117 +272,138 @@ A user with email ${user.email} has logged out.`);
                 <CardTitle className="text-2xl font-headline">{customer.name}</CardTitle>
                 <CardDescription>{customer.phone}</CardDescription>
             </CardHeader>
-            <CardContent>
-                 <div className="grid gap-4 md:grid-cols-3">
-                    <Card className="shadow-md">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Total Billed</CardTitle>
-                            <Image src="https://cdn-icons-png.freepik.com/512/18096/18096271.png" alt="Total Billed" width={24} height={24} unoptimized className="h-6 w-6"/>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{formatCurrency(customer.totalBilled)}</div>
-                        </CardContent>
-                    </Card>
-                    <Card className="shadow-md">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Total Paid</CardTitle>
-                            <Image src="https://cdn-icons-png.freepik.com/512/4272/4272841.png" alt="Total Paid" width={24} height={24} unoptimized className="h-6 w-6"/>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold text-green-600">{formatCurrency(customer.totalPaid)}</div>
-                        </CardContent>
-                    </Card>
-                    <Card className="shadow-md">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Amount Due</CardTitle>
-                            <Image src="https://cdn-icons-png.freepik.com/512/7325/7325341.png" alt="Total Due" width={24} height={24} unoptimized className="h-6 w-6"/>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold text-destructive">{formatCurrency(customer.dueAmount)}</div>
-                        </CardContent>
-                    </Card>
-                </div>
-                {customer.dueAmount > 0 && (
-                  <div className="mt-6 text-center">
-                    <Button 
-                      size="lg" 
-                      className="bg-accent hover:bg-accent/90 text-accent-foreground"
-                      onClick={handleBkashPayment}
-                      disabled={isPaying}
-                    >
-                      {isPaying ? (
-                        <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Processing...</>
-                      ) : (
-                        'Pay with bKash'
-                      )}
-                    </Button>
-                  </div>
-                )}
-            </CardContent>
         </Card>
 
-        <div className="grid md:grid-cols-2 gap-6">
-            <Card>
-                <CardHeader><CardTitle>Work History</CardTitle></CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Date</TableHead>
-                                <TableHead>Details</TableHead>
-                                <TableHead className="text-right">Amount</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {works.map(work => (
-                                <TableRow key={work.id}>
-                                    <TableCell>{format(work.date.toDate(), 'PP')}</TableCell>
-                                    <TableCell className="font-medium">{work.title}</TableCell>
-                                    <TableCell className="text-right font-medium">{formatCurrency(work.amount)}</TableCell>
-                                </TableRow>
-                            ))}
-                            {works.length === 0 && (
+        <Tabs defaultValue="overview" className="w-full">
+            <TabsList className="grid w-full grid-cols-4">
+                <TabsTrigger value="overview">Overview</TabsTrigger>
+                <TabsTrigger value="work">Work History</TabsTrigger>
+                <TabsTrigger value="payments">Payment History</TabsTrigger>
+                <TabsTrigger value="notifications">Notifications</TabsTrigger>
+            </TabsList>
+            <TabsContent value="overview">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Account Summary</CardTitle>
+                        <CardDescription>A quick look at your account status.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div className="grid gap-4 md:grid-cols-3">
+                            <Card className="shadow-md">
+                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                    <CardTitle className="text-sm font-medium">Total Billed</CardTitle>
+                                    <Image src="https://cdn-icons-png.freepik.com/512/18096/18096271.png" alt="Total Billed" width={24} height={24} unoptimized className="h-6 w-6"/>
+                                </CardHeader>
+                                <CardContent><div className="text-2xl font-bold">{formatCurrency(customer.totalBilled)}</div></CardContent>
+                            </Card>
+                            <Card className="shadow-md">
+                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                    <CardTitle className="text-sm font-medium">Total Paid</CardTitle>
+                                    <Image src="https://cdn-icons-png.freepik.com/512/4272/4272841.png" alt="Total Paid" width={24} height={24} unoptimized className="h-6 w-6"/>
+                                </CardHeader>
+                                <CardContent><div className="text-2xl font-bold text-green-600">{formatCurrency(customer.totalPaid)}</div></CardContent>
+                            </Card>
+                            <Card className="shadow-md">
+                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                    <CardTitle className="text-sm font-medium">Amount Due</CardTitle>
+                                    <Image src="https://cdn-icons-png.freepik.com/512/7325/7325341.png" alt="Total Due" width={24} height={24} unoptimized className="h-6 w-6"/>
+                                </CardHeader>
+                                <CardContent><div className="text-2xl font-bold text-destructive">{formatCurrency(customer.dueAmount)}</div></CardContent>
+                            </Card>
+                        </div>
+                        {customer.dueAmount > 0 && (
+                        <div className="mt-6 text-center">
+                            <Button size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground" onClick={handleBkashPayment} disabled={isPaying}>
+                            {isPaying ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Processing...</>) : ('Pay with bKash')}
+                            </Button>
+                        </div>
+                        )}
+                    </CardContent>
+                </Card>
+            </TabsContent>
+            <TabsContent value="work">
+                 <Card>
+                    <CardHeader><CardTitle>Work History</CardTitle></CardHeader>
+                    <CardContent>
+                        <Table>
+                            <TableHeader>
                                 <TableRow>
-                                    <TableCell colSpan={3} className="text-center text-muted-foreground py-10">
-                                        No work history found.
-                                    </TableCell>
+                                    <TableHead>Date</TableHead> <TableHead>Details</TableHead> <TableHead className="text-right">Amount</TableHead>
                                 </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader><CardTitle>Payment History</CardTitle></CardHeader>
-                <CardContent>
-                     <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Date</TableHead>
-                                <TableHead>Note</TableHead>
-                                <TableHead className="text-right">Amount</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {payments.map(payment => (
-                                <TableRow key={payment.id}>
-                                    <TableCell>{format(payment.date.toDate(), 'PP')}</TableCell>
-                                    <TableCell>{payment.note || '-'}</TableCell>
-                                    <TableCell className="text-right font-medium text-green-600">{formatCurrency(payment.amount)}</TableCell>
-                                </TableRow>
-                            ))}
-                            {payments.length === 0 && (
+                            </TableHeader>
+                            <TableBody>
+                                {works.map(work => (
+                                    <TableRow key={work.id}>
+                                        <TableCell>{format(work.date.toDate(), 'PP')}</TableCell>
+                                        <TableCell className="font-medium">{work.title}</TableCell>
+                                        <TableCell className="text-right font-medium">{formatCurrency(work.amount)}</TableCell>
+                                    </TableRow>
+                                ))}
+                                {works.length === 0 && (<TableRow><TableCell colSpan={3} className="text-center text-muted-foreground py-10">No work history found.</TableCell></TableRow>)}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+            </TabsContent>
+            <TabsContent value="payments">
+                 <Card>
+                    <CardHeader><CardTitle>Payment History</CardTitle></CardHeader>
+                    <CardContent>
+                        <Table>
+                            <TableHeader>
                                 <TableRow>
-                                    <TableCell colSpan={3} className="text-center text-muted-foreground py-10">
-                                        No payment history found.
-                                    </TableCell>
+                                    <TableHead>Date</TableHead> <TableHead>Note</TableHead> <TableHead className="text-right">Amount</TableHead>
                                 </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
-        </div>
+                            </TableHeader>
+                            <TableBody>
+                                {payments.map(payment => (
+                                    <TableRow key={payment.id}>
+                                        <TableCell>{format(payment.date.toDate(), 'PP')}</TableCell>
+                                        <TableCell>{payment.note || '-'}</TableCell>
+                                        <TableCell className="text-right font-medium text-green-600">{formatCurrency(payment.amount)}</TableCell>
+                                    </TableRow>
+                                ))}
+                                {payments.length === 0 && (<TableRow><TableCell colSpan={3} className="text-center text-muted-foreground py-10">No payment history found.</TableCell></TableRow>)}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+            </TabsContent>
+            <TabsContent value="notifications">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Notifications</CardTitle>
+                        <CardDescription>Here are your notifications from the last 7 days.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {notifications.length > 0 ? (
+                            <div className="space-y-4">
+                                {notifications.map(notif => (
+                                    <div key={notif.id} className="p-4 border rounded-md flex items-start gap-4 hover:bg-muted/50">
+                                        <div className="bg-primary/10 text-primary p-2 rounded-full mt-1">
+                                            <Bell className="h-5 w-5"/>
+                                        </div>
+                                        <div>
+                                            <p className="font-bold">{notif.title}</p>
+                                            <p className="text-sm text-muted-foreground">{notif.body}</p>
+                                            <p className="text-xs text-muted-foreground mt-2">
+                                                {formatDistanceToNow(notif.timestamp.toDate(), { addSuffix: true })}
+                                            </p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="text-center py-10 text-muted-foreground">
+                                <Bell className="mx-auto h-12 w-12 text-gray-300"/>
+                                <h3 className="mt-2 text-sm font-medium">No notifications yet</h3>
+                                <p className="mt-1 text-sm text-gray-500">You have no new notifications.</p>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+            </TabsContent>
+        </Tabs>
     </div>
   );
 }

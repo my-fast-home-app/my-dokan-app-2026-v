@@ -42,3 +42,11 @@ export interface BloodDonor {
   isAvailable: boolean;
   userId: string;
 }
+
+export interface AppNotification {
+  id: string;
+  title: string;
+  body: string;
+  timestamp: Timestamp;
+  read: boolean;
+}

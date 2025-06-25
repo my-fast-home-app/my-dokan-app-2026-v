@@ -22,18 +22,31 @@ export async function sendPushNotificationToAll(payload: NotificationPayload): P
             return { success: false, message: 'No customers found.' };
         }
 
+        const batch = adminDb.batch();
+        const notificationData = {
+            title: payload.title,
+            body: payload.body,
+            timestamp: admin.firestore.FieldValue.serverTimestamp(),
+            read: false,
+        };
+
         let allTokens: string[] = [];
         customersSnapshot.forEach(doc => {
             const data = doc.data();
             if (data.fcmTokens && Array.isArray(data.fcmTokens)) {
                 allTokens.push(...data.fcmTokens);
             }
+            // Add notification to subcollection for every customer
+            const notificationRef = doc.ref.collection('notifications').doc();
+            batch.set(notificationRef, notificationData);
         });
         
+        await batch.commit();
+
         const uniqueTokens = [...new Set(allTokens)];
 
         if (uniqueTokens.length === 0) {
-            return { success: true, message: 'No customers have enabled notifications.', successCount: 0, failureCount: 0 };
+            return { success: true, message: 'Notifications stored. No customers have enabled push notifications.', successCount: 0, failureCount: 0 };
         }
 
         const messaging = admin.messaging();
@@ -71,7 +84,7 @@ export async function sendPushNotificationToAll(payload: NotificationPayload): P
 
         return {
             success: true,
-            message: 'Notifications sent.',
+            message: 'Notifications sent and stored.',
             successCount: response.successCount,
             failureCount: response.failureCount,
         };
