@@ -8,7 +8,7 @@ import { useAuth } from './AuthProvider';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
-import { PlusCircle, Search, Hourglass, Receipt } from 'lucide-react';
+import { PlusCircle, Search, Hourglass } from 'lucide-react';
 import CustomerForm from './CustomerForm';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from './ui/skeleton';
@@ -65,7 +65,7 @@ export default function Dashboard() {
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Customers</CardTitle>
             <Image
-              src="https://cdn-icons-gif.freepik.com/10051/10051272.gif?fd=1&filename=candidate_10051272.gif"
+              src="https://cdn-icons-gif.freepik.com/10051/10051272.gif"
               alt="Total Customers"
               width={24}
               height={24}
@@ -80,7 +80,14 @@ export default function Dashboard() {
         <Card className="shadow-md">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Billed</CardTitle>
-            <Receipt className="h-4 w-4 text-muted-foreground" />
+            <Image
+              src="https://cdn-icons-png.freepik.com/512/18096/18096271.png"
+              alt="Total Billed"
+              width={24}
+              height={24}
+              unoptimized
+              className="h-6 w-6"
+            />
           </CardHeader>
           <CardContent>
             {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold">{formatCurrency(stats.totalBilled)}</div>}
