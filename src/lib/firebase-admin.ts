@@ -18,11 +18,17 @@ if (!admin.apps.length) {
         serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n').trim();
     }
 
-    const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || serviceAccount.project_id;
+    // The project ID from the service account is the single source of truth for the backend.
+    // Do not use the client-side env var here to avoid any potential mismatches.
+    const projectId = serviceAccount.project_id;
+
+    if (!projectId) {
+        throw new Error('CRITICAL: project_id not found in FIREBASE_ADMIN_SDK_CONFIG.');
+    }
 
     admin.initializeApp({
       credential: admin.credential.cert(serviceAccount),
-      projectId: projectId
+      projectId: projectId,
     });
   } catch (e: any) {
     console.error(
