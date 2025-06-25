@@ -68,7 +68,7 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
 
     try {
       if (customer) {
-        // Edit existing customer - password cannot be changed from here.
+        // Edit existing customer - password and phone cannot be changed from here.
         const customerRef = doc(db, 'customers', customer.id);
         const { password, ...customerData } = values;
         await setDoc(customerRef, { ...customer, ...customerData }, { merge: true });
@@ -76,7 +76,10 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
       } else {
         // Add new customer
         const password = values.password || '123456'; // Use default password if not provided
-        const customerEmail = `+88${values.phone.replace(/\D/g, '')}@customer.lekhajokha`;
+        
+        // Clean the phone number to remove any non-digit characters for consistency.
+        const cleanedPhone = values.phone.replace(/\D/g, '');
+        const customerEmail = `+88${cleanedPhone}@customer.lekhajokha`;
         
         // Step 1: Create user in Firebase Auth
         await createUserWithEmailAndPassword(auth, customerEmail, password);
@@ -85,6 +88,7 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
         const { password: _password, ...customerData } = values;
         await addDoc(collection(db, 'customers'), {
           ...customerData,
+          phone: cleanedPhone, // Store the cleaned, consistent phone number
           userId: adminUser.uid, // The admin's ID
           totalBilled: 0,
           totalPaid: 0,
