@@ -6,7 +6,7 @@ import { db, auth, app } from '@/lib/firebase';
 import { useAuth } from './AuthProvider';
 import { signOut, updatePassword } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
-import type { Customer, Work, Payment, AppNotification } from '@/lib/types';
+import type { Customer, Work, Payment, AppNotification, WorkStatus } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
 import { Button } from './ui/button';
 import { Skeleton } from './ui/skeleton';
@@ -27,6 +27,7 @@ import { sendTelegramMessage } from '@/services/telegram';
 import { requestNotificationPermissionAndSaveToken, registerServiceWorker } from '@/lib/fcm-client';
 import { getMessaging, onMessage } from 'firebase/messaging';
 import BloodDonorList from './BloodDonorList';
+import { Badge } from './ui/badge';
 
 const passwordFormSchema = z.object({
   newPassword: z.string().min(6, 'Password must be at least 6 characters.'),
@@ -35,6 +36,19 @@ const passwordFormSchema = z.object({
   message: "Passwords don't match.",
   path: ['confirmPassword'],
 });
+
+const getStatusVariant = (status: WorkStatus): 'default' | 'secondary' | 'accent' | 'destructive' => {
+    switch (status) {
+        case 'কাজ শুরু করা হয়েছে':
+            return 'secondary';
+        case 'কাজ জমা দেয়া হয়েছে':
+            return 'default';
+        case 'কাজ সম্পন্ন করা হয়েছে':
+            return 'accent';
+        default:
+            return 'secondary';
+    }
+};
 
 export default function UserDashboard() {
   const { user, loading: authLoading } = useAuth();
@@ -330,7 +344,10 @@ export default function UserDashboard() {
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Date</TableHead><TableHead>Details</TableHead><TableHead className="text-right">Amount</TableHead>
+                                    <TableHead>Date</TableHead>
+                                    <TableHead>Details</TableHead>
+                                    <TableHead>Status</TableHead>
+                                    <TableHead className="text-right">Amount</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -338,10 +355,13 @@ export default function UserDashboard() {
                                     <TableRow key={work.id}>
                                         <TableCell>{format(work.date.toDate(), 'PP')}</TableCell>
                                         <TableCell className="font-medium">{work.title}</TableCell>
+                                        <TableCell>
+                                            {work.status && <Badge variant={getStatusVariant(work.status)}>{work.status}</Badge>}
+                                        </TableCell>
                                         <TableCell className="text-right font-medium">{formatCurrency(work.amount)}</TableCell>
                                     </TableRow>
                                 ))}
-                                {works.length === 0 && (<TableRow><TableCell colSpan={3} className="text-center text-muted-foreground py-10">No work history found.</TableCell></TableRow>)}
+                                {works.length === 0 && (<TableRow><TableCell colSpan={4} className="text-center text-muted-foreground py-10">No work history found.</TableCell></TableRow>)}
                             </TableBody>
                         </Table>
                     </CardContent>
@@ -354,7 +374,9 @@ export default function UserDashboard() {
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Date</TableHead><TableHead>Note</TableHead><TableHead className="text-right">Amount</TableHead>
+                                    <TableHead>Date</TableHead>
+                                    <TableHead>Note</TableHead>
+                                    <TableHead className="text-right">Amount</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
