@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { type Work, type WorkStatus } from '@/lib/types';
+import { type Work, type WorkStatus, type Payment } from '@/lib/types';
 import { useAuth } from './AuthProvider';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
@@ -12,6 +12,7 @@ import { formatCurrency } from '@/lib/utils';
 import { format } from 'date-fns';
 import { useRouter } from 'next/navigation';
 import { Badge } from './ui/badge';
+import { Wallet, CreditCard } from 'lucide-react';
 
 interface EnrichedWork extends Work {
   customerName?: string;
@@ -35,6 +36,8 @@ export default function AllWorksList() {
   const router = useRouter();
   const [works, setWorks] = useState<EnrichedWork[]>([]);
   const [loading, setLoading] = useState(true);
+  const [totalCash, setTotalCash] = useState(0);
+  const [totalBkash, setTotalBkash] = useState(0);
 
   useEffect(() => {
     if (!user) {
@@ -61,13 +64,20 @@ export default function AllWorksList() {
             return;
         }
 
-        // 2. For each customer, fetch their works
+        // 2. Fetch works and payments for each customer
         const workPromises = customerSnapshot.docs.map(customerDoc => 
             getDocs(collection(db, 'customers', customerDoc.id, 'works'))
         );
+        const paymentPromises = customerSnapshot.docs.map(customerDoc => 
+            getDocs(collection(db, 'customers', customerDoc.id, 'payments'))
+        );
+        
+        const [workSnapshotsByCustomer, paymentSnapshotsByCustomer] = await Promise.all([
+          Promise.all(workPromises),
+          Promise.all(paymentPromises)
+        ]);
 
-        const workSnapshotsByCustomer = await Promise.all(workPromises);
-
+        // Process Works
         const allWorks: EnrichedWork[] = [];
         workSnapshotsByCustomer.forEach(workSnapshot => {
             workSnapshot.forEach(workDoc => {
@@ -78,12 +88,37 @@ export default function AllWorksList() {
                 });
             });
         });
-
-        // 3. Sort and set state
         allWorks.sort((a, b) => b.date.toDate().getTime() - a.date.toDate().getTime());
         setWorks(allWorks);
+
+        // Process Payments
+        const allPayments: Payment[] = [];
+        paymentSnapshotsByCustomer.forEach(paymentSnapshot => {
+            paymentSnapshot.forEach(paymentDoc => {
+                allPayments.push({ id: paymentDoc.id, ...paymentDoc.data() } as Payment);
+            });
+        });
+        
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+        let cashSum = 0;
+        let bkashSum = 0;
+
+        allPayments.forEach(payment => {
+            if (payment.date.toDate() >= thirtyDaysAgo) {
+                if (payment.note && payment.note.toLowerCase().includes('bkash')) {
+                    bkashSum += payment.amount;
+                } else {
+                    cashSum += payment.amount;
+                }
+            }
+        });
+        
+        setTotalCash(cashSum);
+        setTotalBkash(bkashSum);
+
       } catch (error) {
-          console.error("Error fetching all works:", error);
+          console.error("Error fetching all works and payments:", error);
       } finally {
           setLoading(false);
       }
@@ -95,7 +130,15 @@ export default function AllWorksList() {
   if (loading) {
     return (
       <Card>
-        <CardHeader><CardTitle>Work History</CardTitle></CardHeader>
+        <CardHeader>
+            <div className="flex flex-col md:flex-row justify-between items-start gap-4">
+                 <CardTitle>All Work History</CardTitle>
+                 <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
+                    <Skeleton className="h-20 w-full sm:w-56" />
+                    <Skeleton className="h-20 w-full sm:w-56" />
+                 </div>
+            </div>
+        </CardHeader>
         <CardContent>
            <div className="space-y-2">
              {Array.from({ length: 10 }).map((_, i) => (
@@ -110,7 +153,25 @@ export default function AllWorksList() {
   return (
     <Card className="shadow-lg">
       <CardHeader>
-        <CardTitle>All Work History</CardTitle>
+        <div className="flex flex-col md:flex-row justify-between items-start gap-4">
+            <CardTitle>All Work History</CardTitle>
+            <div className="flex flex-col sm:flex-row gap-4 text-sm w-full md:w-auto">
+                <div className="flex items-center gap-3 p-3 rounded-lg bg-muted flex-1">
+                    <Wallet className="h-6 w-6 text-primary"/>
+                    <div>
+                        <div className="text-muted-foreground">ক্যাশ (গত ৩০ দিনে)</div>
+                        <div className="font-bold text-lg">{formatCurrency(totalCash)}</div>
+                    </div>
+                </div>
+                 <div className="flex items-center gap-3 p-3 rounded-lg bg-muted flex-1">
+                    <CreditCard className="h-6 w-6 text-accent"/>
+                    <div>
+                        <div className="text-muted-foreground">বিকাশ (গত ৩০ দিনে)</div>
+                        <div className="font-bold text-lg">{formatCurrency(totalBkash)}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
       </CardHeader>
       <CardContent>
         <Table>
