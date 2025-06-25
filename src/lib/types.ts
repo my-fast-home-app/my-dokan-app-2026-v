@@ -10,6 +10,7 @@ export interface Customer {
   totalPaid: number;
   dueAmount: number;
   userId: string;
+  fcmTokens?: string[];
 }
 
 export interface Work {
@@ -23,7 +24,7 @@ export interface Work {
 }
 
 export interface Payment {
-  id: string;
+  id:string;
   customerId: string;
   amount: number;
   date: Timestamp;

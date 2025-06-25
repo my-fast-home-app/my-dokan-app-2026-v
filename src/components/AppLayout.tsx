@@ -13,7 +13,7 @@ import {
   SidebarFooter,
 } from '@/components/ui/sidebar';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, LogOut, UserPlus, Users } from 'lucide-react';
+import { LayoutDashboard, LogOut, UserPlus, Users, BellRing } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -63,6 +63,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               >
                 <LayoutDashboard />
                 <span>Dashboard</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                onClick={() => router.push('/admin/notifications')}
+                isActive={pathname === '/admin/notifications'}
+                tooltip="Send Notifications"
+              >
+                <BellRing />
+                <span>Send Notifications</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>

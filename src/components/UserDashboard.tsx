@@ -23,6 +23,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from './ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { sendTelegramMessage } from '@/services/telegram';
+import { requestNotificationPermissionAndSaveToken, registerServiceWorker } from '@/lib/fcm-client';
 
 const passwordFormSchema = z.object({
   newPassword: z.string().min(6, 'Password must be at least 6 characters.'),
@@ -49,6 +50,13 @@ export default function UserDashboard() {
     resolver: zodResolver(passwordFormSchema),
     defaultValues: { newPassword: '', confirmPassword: '' },
   });
+
+  useEffect(() => {
+    registerServiceWorker();
+    if (customer) {
+        requestNotificationPermissionAndSaveToken(customer.id);
+    }
+  }, [customer]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -116,7 +124,7 @@ export default function UserDashboard() {
   const handleSignOut = async () => {
     if (auth) {
       if (customer) {
-        const message = `👤 User Logout Alert 👤\n\nA user has logged out: ${customer.name}\nUser Name: ${customer.name}\nPhone: +88${customer.phone}\nTotal Paid: ${formatCurrency(customer.totalPaid)}\nDue Amount User: ${formatCurrency(customer.dueAmount)}`;
+        const message = `👤 User Logout Alert 👤\n\nA user has logged out: ${customer.name}\nPhone: +88${customer.phone}`;
         await sendTelegramMessage(message);
       } else if (user) {
         await sendTelegramMessage(`👋 User Logout Alert 👋\n\nA user with email ${user.email} has logged out.`);
