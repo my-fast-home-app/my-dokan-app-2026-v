@@ -38,20 +38,37 @@ export default function BloodDonorList() {
   const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+        setLoading(false);
+        return;
+    }
     setLoading(true);
-    const q = query(collection(db, 'blood_donors'), where('userId', '==', user.uid));
+    
+    // Query all donors without a 'where' clause to avoid needing a composite index.
+    const q = query(collection(db, 'blood_donors'));
+
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const donorsData: BloodDonor[] = [];
+      const allDonors: BloodDonor[] = [];
       querySnapshot.forEach((doc) => {
-        donorsData.push({ id: doc.id, ...doc.data() } as BloodDonor);
+        allDonors.push({ id: doc.id, ...doc.data() } as BloodDonor);
       });
-      setDonors(donorsData.sort((a, b) => a.name.localeCompare(b.name)));
+
+      // Filter by userId on the client side.
+      const userDonors = allDonors.filter(donor => donor.userId === user.uid);
+      
+      // Sort the filtered donors.
+      userDonors.sort((a, b) => a.name.localeCompare(b.name));
+      
+      setDonors(userDonors);
       setLoading(false);
+    }, (error) => {
+        console.error("Error fetching blood donors snapshot:", error);
+        toast({ title: "Error", description: "Could not fetch blood donor data.", variant: "destructive" });
+        setLoading(false);
     });
 
     return () => unsubscribe();
-  }, [user]);
+  }, [user, toast]);
 
   const filteredDonors = useMemo(() => {
     return donors.filter(donor => {
