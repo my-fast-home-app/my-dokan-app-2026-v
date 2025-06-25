@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Smartphone, KeyRound } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import DokanLogo from './DokanLogo';
+import { sendTelegramMessage } from '@/services/telegram';
 
 export default function UserLogin() {
   const [phone, setPhone] = useState('');
@@ -35,7 +36,11 @@ export default function UserLogin() {
     const formattedEmail = `+88${phone.replace(/\D/g, '')}@customer.lekhajokha`;
 
     try {
-      await signInWithEmailAndPassword(auth, formattedEmail, password);
+      const userCredential = await signInWithEmailAndPassword(auth, formattedEmail, password);
+      const loggedInUser = userCredential.user;
+      const userPhone = loggedInUser.email?.split('@')[0];
+      await sendTelegramMessage(`👤 *User Login Alert* 👤\n\nA user has logged in:\nPhone: \`${userPhone}\``);
+      
       toast({ title: 'সাফল্য!', description: 'আপনি সফলভাবে লগইন করেছেন।' });
       router.push('/dashboard');
     } catch (error: any) {

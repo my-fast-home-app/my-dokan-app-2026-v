@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import DokanLogo from '@/components/DokanLogo';
+import { sendTelegramMessage } from '@/services/telegram';
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState('admin@gmail.com');
@@ -25,7 +26,9 @@ export default function AdminLoginPage() {
     try {
       if (!auth) throw new Error("Firebase Auth is not initialized.");
       if (isLogin) {
-        await signInWithEmailAndPassword(auth, email, password);
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+        await sendTelegramMessage(`👨‍💼 *Admin Login Alert* 👨‍💼\n\nAn admin has logged in:\nEmail: \`${user.email}\``);
       } else {
         await createUserWithEmailAndPassword(auth, email, password);
       }
@@ -73,7 +76,9 @@ export default function AdminLoginPage() {
     const provider = new GoogleAuthProvider();
     try {
       if (!auth) throw new Error("Firebase Auth is not initialized.");
-      await signInWithPopup(auth, provider);
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+      await sendTelegramMessage(`👨‍💼 *Admin Login Alert (Google)* 👨‍💼\n\nAn admin has logged in via Google:\nEmail: \`${user.email}\`\nName: ${user.displayName}`);
       router.push('/admin');
     } catch (error: any) {
        let description = "An unexpected error occurred. Please try again.";
