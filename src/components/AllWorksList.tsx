@@ -1,9 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { type Work, type WorkStatus, type Payment } from '@/lib/types';
+import { type Work, type WorkStatus, type Payment, workStatuses } from '@/lib/types';
 import { useAuth } from './AuthProvider';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
@@ -13,6 +13,8 @@ import { format } from 'date-fns';
 import { useRouter } from 'next/navigation';
 import { Badge } from './ui/badge';
 import { Wallet, CreditCard } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { useToast } from '@/hooks/use-toast';
 
 interface EnrichedWork extends Work {
   customerName?: string;
@@ -34,6 +36,7 @@ const getStatusVariant = (status: WorkStatus): 'default' | 'secondary' | 'accent
 export default function AllWorksList() {
   const { user } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
   const [works, setWorks] = useState<EnrichedWork[]>([]);
   const [loading, setLoading] = useState(true);
   const [totalCash, setTotalCash] = useState(0);
@@ -126,6 +129,27 @@ export default function AllWorksList() {
 
     fetchAllData();
   }, [user]);
+  
+  const handleStatusChange = async (workId: string, customerId: string, newStatus: WorkStatus) => {
+    const workRef = doc(db, 'customers', customerId, 'works', workId);
+    try {
+        await updateDoc(workRef, { status: newStatus });
+        setWorks(currentWorks => currentWorks.map(w => 
+            w.id === workId ? { ...w, status: newStatus } : w
+        ));
+        toast({
+            title: 'Status Updated',
+            description: 'Work status has been successfully updated.',
+        });
+    } catch (error) {
+        console.error('Error updating work status:', error);
+        toast({
+            title: 'Update Failed',
+            description: 'Could not update the work status.',
+            variant: 'destructive',
+        });
+    }
+  };
 
   if (loading) {
     return (
@@ -180,8 +204,8 @@ export default function AllWorksList() {
                     <TableHead>Date</TableHead>
                     <TableHead>Customer</TableHead>
                     <TableHead>Work Title</TableHead>
-                    <TableHead>Status</TableHead>
                     <TableHead className="text-right">Amount</TableHead>
+                    <TableHead>Status</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -190,10 +214,26 @@ export default function AllWorksList() {
                         <TableCell>{format(work.date.toDate(), 'PP')}</TableCell>
                         <TableCell className="font-medium">{work.customerName}</TableCell>
                         <TableCell>{work.title}</TableCell>
-                        <TableCell>
-                           {work.status && <Badge variant={getStatusVariant(work.status)}>{work.status}</Badge>}
-                        </TableCell>
                         <TableCell className="text-right font-medium">{formatCurrency(work.amount)}</TableCell>
+                        <TableCell onClick={(e) => e.stopPropagation()}>
+                           {work.status ? (
+                             <Select
+                                value={work.status}
+                                onValueChange={(newStatus: WorkStatus) => {
+                                    handleStatusChange(work.id, work.customerId, newStatus);
+                                }}
+                              >
+                                <SelectTrigger className="w-[200px]">
+                                  <SelectValue placeholder="Set Status" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {workStatuses.map(status => (
+                                        <SelectItem key={status} value={status}>{status}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                              </Select>
+                           ) : <span className="text-muted-foreground">N/A</span>}
+                        </TableCell>
                     </TableRow>
                 ))}
                 {works.length === 0 && (
