@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,6 +13,7 @@ import { Smartphone, KeyRound } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import DokanLogo from './DokanLogo';
 import { sendTelegramMessage } from '@/services/telegram';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 
 export default function UserLogin() {
   const [phone, setPhone] = useState('');
@@ -30,16 +31,35 @@ export default function UserLogin() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth) return;
+    if (!auth || !db) return;
     setLoading(true);
 
-    const formattedEmail = `+88${phone.replace(/\D/g, '')}@customer.lekhajokha`;
+    const cleanedPhone = phone.replace(/\D/g, '');
+    const formattedEmail = `+88${cleanedPhone}@customer.lekhajokha`;
 
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, formattedEmail, password);
-      const loggedInUser = userCredential.user;
-      const userPhone = loggedInUser.email?.split('@')[0];
-      await sendTelegramMessage(`👤 *User Login Alert* 👤\n\nA user has logged in:\nPhone: \`${userPhone}\``);
+      await signInWithEmailAndPassword(auth, formattedEmail, password);
+      
+      // Fetch customer details to include in the notification
+      try {
+        const q = query(collection(db, 'customers'), where('phone', '==', cleanedPhone));
+        const querySnapshot = await getDocs(q);
+        
+        if (!querySnapshot.empty) {
+          const customerData = querySnapshot.docs[0].data();
+          const message = `👤 *User Login Alert* 👤\n\nA user has logged in:\nUser Name: \`${customerData.name}\`\nPhone: \`+88${customerData.phone}\`\nDue Amount User: \`${customerData.dueAmount}\``;
+          await sendTelegramMessage(message);
+        } else {
+            // Fallback if customer data not found
+            const userPhone = `+88${cleanedPhone}`;
+            await sendTelegramMessage(`👤 *User Login Alert* 👤\n\nA user has logged in:\nPhone: \`${userPhone}\` (Customer details not found)`);
+        }
+      } catch (telemetryError) {
+          console.error("Failed to send detailed Telegram message:", telemetryError);
+          // Fallback message in case of error
+          const userPhone = `+88${cleanedPhone}`;
+          await sendTelegramMessage(`👤 *User Login Alert* 👤\n\nA user has logged in:\nPhone: \`${userPhone}\``);
+      }
       
       toast({ title: 'সাফল্য!', description: 'আপনি সফলভাবে লগইন করেছেন।' });
       router.push('/dashboard');
