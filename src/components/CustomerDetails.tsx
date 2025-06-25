@@ -196,16 +196,16 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                    <AlertDialogTitle>আপনি কি নিশ্চিত?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This action cannot be undone. This will permanently delete the customer, their login, and all associated work and payment data.
+                      একবার ডিলিট করলে আর ফেরত আনা যাবে না। এতে গ্রাহক, লগইন ও সমস্ত কাজ ও পেমেন্টের তথ্য মুছে যাবে।
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>বাতিল করুন</AlertDialogCancel>
                     <AlertDialogAction onClick={handleDeleteCustomer} disabled={isDeleting}>
                         {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Continue
+                        চালিয়ে যান
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
@@ -268,14 +268,14 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
                                   </AlertDialogTrigger>
                                   <AlertDialogContent>
                                     <AlertDialogHeader>
-                                      <AlertDialogTitle>Delete Work Entry?</AlertDialogTitle>
+                                      <AlertDialogTitle>কাজের এন্ট্রি মুছবেন?</AlertDialogTitle>
                                       <AlertDialogDescription>
-                                        This will permanently delete this work entry and update the customer's total billed amount. This action cannot be undone.
+                                        এটি এই কাজের এন্ট্রিটি স্থায়ীভাবে মুছে ফেলবে এবং গ্রাহকের মোট বিলের পরিমাণ আপডেট করবে। এই কাজটি আর ফেরানো যাবে না।
                                       </AlertDialogDescription>
                                     </AlertDialogHeader>
                                     <AlertDialogFooter>
-                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                      <AlertDialogAction onClick={() => handleDeleteWork(work)}>Delete</AlertDialogAction>
+                                      <AlertDialogCancel>বাতিল করুন</AlertDialogCancel>
+                                      <AlertDialogAction onClick={() => handleDeleteWork(work)}>ডিলিট করুন</AlertDialogAction>
                                     </AlertDialogFooter>
                                   </AlertDialogContent>
                                 </AlertDialog>
@@ -322,14 +322,14 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
                                   </AlertDialogTrigger>
                                   <AlertDialogContent>
                                     <AlertDialogHeader>
-                                      <AlertDialogTitle>Delete Payment Entry?</AlertDialogTitle>
+                                      <AlertDialogTitle>পেমেন্ট এন্ট্রি মুছবেন?</AlertDialogTitle>
                                       <AlertDialogDescription>
-                                        This will permanently delete this payment entry and update the customer's total paid amount. This action cannot be undone.
+                                        এটি এই পেমেন্ট এন্ট্রিটি স্থায়ীভাবে মুছে ফেলবে এবং গ্রাহকের মোট পরিশোধের পরিমাণ আপডেট করবে। এই কাজটি আর ফেরানো যাবে না।
                                       </AlertDialogDescription>
                                     </AlertDialogHeader>
                                     <AlertDialogFooter>
-                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                      <AlertDialogAction onClick={() => handleDeletePayment(payment)}>Delete</AlertDialogAction>
+                                      <AlertDialogCancel>বাতিল করুন</AlertDialogCancel>
+                                      <AlertDialogAction onClick={() => handleDeletePayment(payment)}>ডিলিট করুন</AlertDialogAction>
                                     </AlertDialogFooter>
                                   </AlertDialogContent>
                                 </AlertDialog>
