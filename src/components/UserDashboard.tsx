@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { collection, query, where, onSnapshot, doc, getDocs, orderBy } from 'firebase/firestore';
-import { db, auth } from '@/lib/firebase';
+import { db, auth, app } from '@/lib/firebase';
 import { useAuth } from './AuthProvider';
 import { signOut, updatePassword } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
@@ -24,6 +24,7 @@ import { Input } from './ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { sendTelegramMessage } from '@/services/telegram';
 import { requestNotificationPermissionAndSaveToken, registerServiceWorker } from '@/lib/fcm-client';
+import { getMessaging, onMessage } from 'firebase/messaging';
 
 const passwordFormSchema = z.object({
   newPassword: z.string().min(6, 'Password must be at least 6 characters.'),
@@ -52,11 +53,31 @@ export default function UserDashboard() {
   });
 
   useEffect(() => {
+    // Register service worker and request permission
     registerServiceWorker();
     if (customer) {
         requestNotificationPermissionAndSaveToken(customer.id);
     }
-  }, [customer]);
+
+    // Set up foreground message listener
+    let unsubscribe: (() => void) | undefined;
+    if (app && 'Notification' in window && Notification.permission === 'granted') {
+        const messaging = getMessaging(app);
+        unsubscribe = onMessage(messaging, (payload) => {
+            console.log('Foreground message received.', payload);
+            toast({
+                title: payload.notification?.title,
+                description: payload.notification?.body,
+            });
+        });
+    }
+    
+    return () => {
+        if (unsubscribe) {
+            unsubscribe();
+        }
+    };
+  }, [customer, toast]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -124,10 +145,18 @@ export default function UserDashboard() {
   const handleSignOut = async () => {
     if (auth) {
       if (customer) {
-        const message = `👤 User Logout Alert 👤\n\nA user has logged out: ${customer.name}\nPhone: +88${customer.phone}`;
+        const message = `👤 User Logout Alert 👤
+
+A user has logged out: ${customer.name}
+User Name: ${customer.name}
+Phone: +88${customer.phone}
+Total Paid: ${formatCurrency(customer.totalPaid)}
+Due Amount User: ${formatCurrency(customer.dueAmount)}`;
         await sendTelegramMessage(message);
       } else if (user) {
-        await sendTelegramMessage(`👋 User Logout Alert 👋\n\nA user with email ${user.email} has logged out.`);
+        await sendTelegramMessage(`👋 User Logout Alert 👋
+
+A user with email ${user.email} has logged out.`);
       }
       await signOut(auth);
     }

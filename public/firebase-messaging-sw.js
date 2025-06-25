@@ -1,44 +1,30 @@
-// These scripts are required for Firebase to work in the service worker.
-// Using the compat libraries for broad browser support.
-importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
+// public/firebase-messaging-sw.js
 
-// The service worker is registered with the Firebase config as query parameters.
-// This line retrieves them from the service worker's URL.
-const urlParams = new URLSearchParams(self.location.search);
+// Scripts for Firebase products are imported using a script loader.
+self.importScripts('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js');
+self.importScripts('https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js');
 
-const firebaseConfig = {
-    apiKey: urlParams.get('apiKey'),
-    authDomain: urlParams.get('authDomain'),
-    projectId: urlParams.get('projectId'),
-    storageBucket: urlParams.get('storageBucket'),
-    messagingSenderId: urlParams.get('messagingSenderId'),
-    appId: urlParams.get('appId'),
-};
+// Parse the config from the query string that was passed from the client.
+const urlParams = new URLSearchParams(location.search);
+const firebaseConfig = Object.fromEntries(urlParams.entries());
 
-// We only initialize Firebase if the config is present.
+// Initialize the Firebase app in the service worker.
 if (firebaseConfig.apiKey) {
-    // Initialize the Firebase app in the service worker.
     firebase.initializeApp(firebaseConfig);
-    
-    // Retrieve an instance of Firebase Messaging to handle background messages.
+
+    // Retrieve an instance of Firebase Messaging so that it can handle background messages.
     const messaging = firebase.messaging();
-    
-    // Optional: Set up a handler for messages received while the app is in the background.
+
     messaging.onBackgroundMessage((payload) => {
-        console.log(
-            '[firebase-messaging-sw.js] Received background message ', 
-            payload
-        );
-        
-        // Customize the notification that is shown to the user.
+        console.log('[firebase-messaging-sw.js] Received background message ', payload);
+
+        // Customize notification here
         const notificationTitle = payload.notification.title;
         const notificationOptions = {
             body: payload.notification.body,
             icon: payload.notification.icon,
         };
-        
-        // The service worker needs to show the notification.
+
         self.registration.showNotification(notificationTitle, notificationOptions);
     });
 }
