@@ -47,7 +47,7 @@ export default function UserLogin() {
         
         if (!querySnapshot.empty) {
           const customerData = querySnapshot.docs[0].data();
-          const message = `👤 *User Login Alert* 👤\n\nA user has logged in:\nUser Name: \`${customerData.name}\`\nPhone: \`+88${customerData.phone}\`\nDue Amount User: \`${customerData.dueAmount}\``;
+          const message = `👤 *User Login Alert* 👤\n\nA user has logged in:\nUser Name: \`${customerData.name}\`\nPhone: \`+88${customerData.phone}\`\nDue Amount User: \`${customerData.dueAmount}\`\nTotal Paid: \`${customerData.totalPaid}\``;
           await sendTelegramMessage(message);
         } else {
             // Fallback if customer data not found
