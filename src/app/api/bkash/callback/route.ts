@@ -82,7 +82,7 @@ export async function GET(request: Request) {
                         dueAmount: newDueAmount,
                     });
 
-                    const message = `💳 *bKash Payment Received* 💳\n\nCustomer: \`${currentData.name}\`\nAmount: \`${formatCurrency(amount)}\`\nTrxID: \`${executeData.trxID}\`\nNew Due: \`${formatCurrency(newDueAmount)}\``;
+                    const message = `💳 bKash Payment Received 💳\nCustomer: ${currentData.name}\nAmount: ${formatCurrency(amount)}\nTrxID: ${executeData.trxID}\nNew Due: ${formatCurrency(newDueAmount)}\nTotal Due: ${formatCurrency(newDueAmount)}\nTotal Paid: ${formatCurrency(newTotalPaid)}`;
                     await sendTelegramMessage(message);
                 });
                 

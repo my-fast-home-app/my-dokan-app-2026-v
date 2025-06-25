@@ -55,6 +55,8 @@ export default function PaymentForm({ children, customer, payment, onSuccess }: 
     
     try {
         let newDueAmount = 0;
+        let newTotalPaid = 0;
+
         await runTransaction(db, async (transaction) => {
             const customerRef = doc(db, 'customers', customer.id);
             const customerDoc = await transaction.get(customerRef);
@@ -64,12 +66,12 @@ export default function PaymentForm({ children, customer, payment, onSuccess }: 
             }
             
             const currentData = customerDoc.data();
-            let newTotalPaid = currentData.totalPaid;
+            let calculatedTotalPaid = currentData.totalPaid;
 
             if (payment) {
                 // Editing existing payment
                 const paymentRef = doc(db, 'customers', customer.id, 'payments', payment.id);
-                newTotalPaid = currentData.totalPaid - payment.amount + values.amount;
+                calculatedTotalPaid = currentData.totalPaid - payment.amount + values.amount;
                 transaction.set(paymentRef, {
                     ...values,
                     date: Timestamp.fromDate(values.date),
@@ -79,7 +81,7 @@ export default function PaymentForm({ children, customer, payment, onSuccess }: 
             } else {
                 // Adding new payment
                 const paymentRef = doc(collection(db, 'customers', customer.id, 'payments'));
-                newTotalPaid = currentData.totalPaid + values.amount;
+                calculatedTotalPaid = currentData.totalPaid + values.amount;
                 transaction.set(paymentRef, {
                     ...values,
                     date: Timestamp.fromDate(values.date),
@@ -87,7 +89,8 @@ export default function PaymentForm({ children, customer, payment, onSuccess }: 
                     customerId: customer.id,
                 });
             }
-
+            
+            newTotalPaid = calculatedTotalPaid;
             newDueAmount = currentData.totalBilled - newTotalPaid;
             transaction.update(customerRef, {
                 totalPaid: newTotalPaid,
@@ -98,7 +101,7 @@ export default function PaymentForm({ children, customer, payment, onSuccess }: 
         toast({ title: 'Success', description: `Payment ${payment ? 'updated' : 'added'} successfully.` });
         
         // Send Telegram notification
-        const message = `💸 *Payment Received (Manual)* 💸\n\nCustomer: \`${customer.name}\`\nAmount: \`${formatCurrency(values.amount)}\`\nNew Due: \`${formatCurrency(newDueAmount)}\``;
+        const message = `💸 Payment Received (Manual) 💸\nCustomer: ${customer.name}\nAmount: ${formatCurrency(values.amount)}\nNew Due: ${formatCurrency(newDueAmount)}\nTotal Due: ${formatCurrency(newDueAmount)}\nTotal Paid: ${formatCurrency(newTotalPaid)}`;
         await sendTelegramMessage(message);
 
         form.reset({ amount: 0, date: new Date(), note: '' });

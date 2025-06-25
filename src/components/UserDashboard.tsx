@@ -116,10 +116,10 @@ export default function UserDashboard() {
   const handleSignOut = async () => {
     if (auth) {
       if (customer) {
-        const message = `👋 *User Logout Alert* 👋\n\nUser logged out:\nName: \`${customer.name}\`\nPhone: \`+88${customer.phone}\``;
+        const message = `👤 User Logout Alert 👤\n\nA user has logged out: ${customer.name}\nUser Name: ${customer.name}\nPhone: +88${customer.phone}\nTotal Paid: ${formatCurrency(customer.totalPaid)}\nDue Amount User: ${formatCurrency(customer.dueAmount)}`;
         await sendTelegramMessage(message);
       } else if (user) {
-        await sendTelegramMessage(`👋 *User Logout Alert* 👋\n\nA user with email \`${user.email}\` has logged out.`);
+        await sendTelegramMessage(`👋 User Logout Alert 👋\n\nA user with email ${user.email} has logged out.`);
       }
       await signOut(auth);
     }

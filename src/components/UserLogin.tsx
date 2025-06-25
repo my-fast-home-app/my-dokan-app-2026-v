@@ -14,6 +14,7 @@ import { useAuth } from './AuthProvider';
 import DokanLogo from './DokanLogo';
 import { sendTelegramMessage } from '@/services/telegram';
 import { collection, getDocs, query, where } from 'firebase/firestore';
+import { formatCurrency } from '@/lib/utils';
 
 export default function UserLogin() {
   const [phone, setPhone] = useState('');
@@ -47,7 +48,7 @@ export default function UserLogin() {
         
         if (!querySnapshot.empty) {
           const customerData = querySnapshot.docs[0].data();
-          const message = `👤User Login Alert👤\n\nA user has logged in: ${customerData.name}\nUser Name: ${customerData.name}\nPhone: +88${customerData.phone}\nTotal Paid: ${customerData.totalPaid}\nDue Amount User: ${customerData.dueAmount}`;
+          const message = `👤User Login Alert👤\n\nA User Has Login: ${customerData.name}\nUser Name: ${customerData.name}\nPhone: +88${customerData.phone}\nTotal Paid: ${formatCurrency(customerData.totalPaid)}\nDue Amount User: ${formatCurrency(customerData.dueAmount)}`;
           await sendTelegramMessage(message);
         } else {
             // Fallback if customer data not found

@@ -32,7 +32,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const handleSignOut = async () => {
     if (auth && user) {
-      const message = `👋 *Admin Logout Alert* 👋\n\nAn admin has logged out:\nEmail: \`${user.email}\``;
+      const message = `👋 Admin Logout Alert 👋\n\nAn admin has logged out:\nEmail: ${user.email}`;
       await sendTelegramMessage(message);
       await signOut(auth);
     } else if (auth) {

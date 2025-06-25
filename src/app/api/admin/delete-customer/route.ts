@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import admin from 'firebase-admin';
 import { sendTelegramMessage } from '@/services/telegram';
+import { formatCurrency } from '@/lib/utils';
 
 export async function POST(request: Request) {
     try {
@@ -48,7 +49,7 @@ export async function POST(request: Request) {
         await batch.commit();
 
         if (customerData) {
-            const message = `🗑️ *Customer Deleted* 🗑️\n\nAn admin has deleted a customer:\nName: \`${customerData.name}\`\nPhone: \`+88${customerData.phone}\``;
+            const message = `🗑️ Customer Deleted 🗑️\n\nAn admin has deleted a customer:\nName: ${customerData.name}\nPhone: +88${customerData.phone}\nTotal Due: ${formatCurrency(customerData.dueAmount)}\nTotal Paid: ${formatCurrency(customerData.totalPaid)}`;
             await sendTelegramMessage(message);
         }
 
