@@ -12,7 +12,7 @@ import { Button } from './ui/button';
 import { Skeleton } from './ui/skeleton';
 import { formatCurrency } from '@/lib/utils';
 import { format } from 'date-fns';
-import { LogOut, KeyRound } from 'lucide-react';
+import { LogOut, KeyRound, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { useForm } from 'react-hook-form';
@@ -42,7 +42,7 @@ export default function UserDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
-  const [isBkashDialogOpen, setIsBkashDialogOpen] = useState(false);
+  const [isPaying, setIsPaying] = useState(false);
 
   const passwordForm = useForm<z.infer<typeof passwordFormSchema>>({
     resolver: zodResolver(passwordFormSchema),
@@ -135,6 +135,38 @@ export default function UserDashboard() {
         description = 'This is a security-sensitive operation. Please sign out and sign back in before changing your password.';
       }
       toast({ title: 'Error', description, variant: 'destructive' });
+    }
+  };
+
+  const handleBkashPayment = async () => {
+    if (!customer || customer.dueAmount <= 0) return;
+    setIsPaying(true);
+
+    try {
+      const response = await fetch('/api/bkash/initiate-payment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amount: customer.dueAmount,
+          customerPhone: customer.phone,
+          invoiceId: `inv-${customer.id}-${Date.now()}`
+        })
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.bkashURL) {
+        window.location.href = data.bkashURL;
+      } else {
+        throw new Error(data.error || 'Failed to initiate bKash payment.');
+      }
+    } catch (error: any) {
+      toast({
+        title: 'Payment Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+      setIsPaying(false);
     }
   };
 
@@ -269,38 +301,18 @@ export default function UserDashboard() {
                 </div>
                 {customer.dueAmount > 0 && (
                   <div className="mt-6 text-center">
-                    <Dialog open={isBkashDialogOpen} onOpenChange={setIsBkashDialogOpen}>
-                      <DialogTrigger asChild>
-                        <Button size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground">Pay with bKash</Button>
-                      </DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle>Pay with bKash</DialogTitle>
-                          <DialogDescription>
-                            অনুগ্রহ করে নিচের নির্দেশনা অনুসরণ করে আপনার পেমেন্ট সম্পন্ন করুন।
-                          </DialogDescription>
-                        </DialogHeader>
-                        <div className="py-4 space-y-4 text-center">
-                          <p>
-                            দয়া করে{' '}
-                            <strong className="text-primary">{formatCurrency(customer.dueAmount)}</strong>{' '}
-                            নিচের বিকাশ মার্চেন্ট নম্বরে পাঠান:
-                          </p>
-                          <div className="p-4 bg-muted rounded-lg border my-2">
-                            <p className="text-2xl font-bold tracking-widest">017XXXXXXXX</p>
-                          </div>
-                          <p className="text-sm">
-                            রেফারেন্স হিসেবে আপনার ফোন নম্বর (<strong className="text-primary">{customer.phone}</strong>) ব্যবহার করুন।
-                          </p>
-                          <p className="text-xs text-muted-foreground mt-4">
-                            পেমেন্টের পর আপনার অ্যাকাউন্টে তথ্য আপডেট হতে কিছুটা সময় লাগতে পারে।
-                          </p>
-                        </div>
-                        <DialogFooter>
-                          <Button variant="outline" onClick={() => setIsBkashDialogOpen(false)}>বন্ধ করুন</Button>
-                        </DialogFooter>
-                      </DialogContent>
-                    </Dialog>
+                    <Button 
+                      size="lg" 
+                      className="bg-accent hover:bg-accent/90 text-accent-foreground"
+                      onClick={handleBkashPayment}
+                      disabled={isPaying}
+                    >
+                      {isPaying ? (
+                        <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Processing...</>
+                      ) : (
+                        'Pay with bKash'
+                      )}
+                    </Button>
                   </div>
                 )}
             </CardContent>
