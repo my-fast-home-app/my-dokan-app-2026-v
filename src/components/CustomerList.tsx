@@ -7,10 +7,12 @@ import type { Customer } from '@/lib/types';
 import { useAuth } from './AuthProvider';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
-import { Search } from 'lucide-react';
+import { Search, UserPlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from './ui/skeleton';
 import { formatCurrency } from '@/lib/utils';
+import CustomerForm from './CustomerForm';
+import { Button } from './ui/button';
 
 export default function CustomerList() {
   const { user } = useAuth();
@@ -47,7 +49,7 @@ export default function CustomerList() {
       <CardHeader>
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
           <CardTitle className="text-xl">All Customers</CardTitle>
-          <div className="flex w-full md:w-auto gap-2">
+          <div className="flex w-full md:w-auto items-center gap-2">
             <div className="relative w-full md:w-64">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
               <Input
@@ -57,6 +59,12 @@ export default function CustomerList() {
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
+            <CustomerForm>
+              <Button>
+                <UserPlus className="mr-2 h-4 w-4" />
+                Add New Customer
+              </Button>
+            </CustomerForm>
           </div>
         </div>
       </CardHeader>
