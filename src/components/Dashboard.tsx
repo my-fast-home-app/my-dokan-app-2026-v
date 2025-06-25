@@ -8,7 +8,7 @@ import { useAuth } from './AuthProvider';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
-import { PlusCircle, Search, Hourglass } from 'lucide-react';
+import { PlusCircle, Search } from 'lucide-react';
 import CustomerForm from './CustomerForm';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from './ui/skeleton';
@@ -112,7 +112,14 @@ export default function Dashboard() {
         <Card className="shadow-md">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Due</CardTitle>
-            <Hourglass className="h-4 w-4 text-muted-foreground" />
+            <Image
+              src="https://cdn-icons-png.freepik.com/512/7325/7325341.png"
+              alt="Total Due"
+              width={24}
+              height={24}
+              unoptimized
+              className="h-6 w-6"
+            />
           </CardHeader>
           <CardContent>
             {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold text-destructive">{formatCurrency(stats.totalDue)}</div>}
