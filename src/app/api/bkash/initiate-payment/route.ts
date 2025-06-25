@@ -46,7 +46,7 @@ export async function POST(request: Request) {
                 'Content-Type': 'application/json',
                 'Accept': 'application/json',
                 'Authorization': id_token,
-                'x-app-key': process.env.BKASH_APP_KEY!,
+                'X-APP-Key': process.env.BKASH_APP_KEY!,
             },
             body: JSON.stringify({
                 mode: '0011',
