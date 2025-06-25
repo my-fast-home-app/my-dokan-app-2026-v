@@ -1,59 +1,44 @@
-// This file should not be modified. It's generated automatically.
-// It's important that this file is served from the root of your domain.
+// These scripts are required for Firebase to work in the service worker.
+// Using the compat libraries for broad browser support.
+importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
 
-// We need to import the app and messaging modules
-import { initializeApp } from "firebase/app";
-import { getMessaging, onBackgroundMessage } from "firebase/messaging/sw";
+// The service worker is registered with the Firebase config as query parameters.
+// This line retrieves them from the service worker's URL.
+const urlParams = new URLSearchParams(self.location.search);
 
-// Get the config from the query string
-const urlParams = new URL(location).searchParams;
-const firebaseConfig = Object.fromEntries(urlParams.entries());
+const firebaseConfig = {
+    apiKey: urlParams.get('apiKey'),
+    authDomain: urlParams.get('authDomain'),
+    projectId: urlParams.get('projectId'),
+    storageBucket: urlParams.get('storageBucket'),
+    messagingSenderId: urlParams.get('messagingSenderId'),
+    appId: urlParams.get('appId'),
+};
 
-// Initialize the Firebase app in the service worker
-if (firebaseConfig && firebaseConfig.apiKey) {
-  initializeApp(firebaseConfig);
-
-  const messaging = getMessaging();
-
-  onBackgroundMessage(messaging, (payload) => {
-    console.log('[firebase-messaging-sw.js] Received background message ', payload);
+// We only initialize Firebase if the config is present.
+if (firebaseConfig.apiKey) {
+    // Initialize the Firebase app in the service worker.
+    firebase.initializeApp(firebaseConfig);
     
-    const notificationTitle = payload.notification.title;
-    const notificationOptions = {
-      body: payload.notification.body,
-      icon: payload.notification.icon,
-      data: {
-        url: payload.fcmOptions.link,
-      }
-    };
-  
-    self.registration.showNotification(notificationTitle, notificationOptions);
-  });
+    // Retrieve an instance of Firebase Messaging to handle background messages.
+    const messaging = firebase.messaging();
+    
+    // Optional: Set up a handler for messages received while the app is in the background.
+    messaging.onBackgroundMessage((payload) => {
+        console.log(
+            '[firebase-messaging-sw.js] Received background message ', 
+            payload
+        );
+        
+        // Customize the notification that is shown to the user.
+        const notificationTitle = payload.notification.title;
+        const notificationOptions = {
+            body: payload.notification.body,
+            icon: payload.notification.icon,
+        };
+        
+        // The service worker needs to show the notification.
+        self.registration.showNotification(notificationTitle, notificationOptions);
+    });
 }
-
-self.addEventListener('notificationclick', (event) => {
-    event.notification.close();
-    const urlToOpen = new URL(event.notification.data.url || '/', self.location.origin).href;
-
-    event.waitUntil(
-        clients.matchAll({
-            type: 'window',
-            includeUncontrolled: true,
-        }).then((windowClients) => {
-            let matchingClient = null;
-            for (let i = 0; i < windowClients.length; i++) {
-                const windowClient = windowClients[i];
-                if (windowClient.url === urlToOpen) {
-                    matchingClient = windowClient;
-                    break;
-                }
-            }
-
-            if (matchingClient) {
-                return matchingClient.focus();
-            } else {
-                return clients.openWindow(urlToOpen);
-            }
-        })
-    );
-});
