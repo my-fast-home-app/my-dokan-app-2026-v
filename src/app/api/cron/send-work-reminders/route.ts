@@ -2,12 +2,15 @@ import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { sendTelegramMessage } from '@/services/telegram';
 import type { Work, Customer } from '@/lib/types';
+import { workStatuses } from '@/lib/types';
 import admin from 'firebase-admin';
 
 export async function GET() {
     try {
+        const pendingStatuses = workStatuses.filter(s => s !== 'কাজ সম্পন্ন করা হয়েছে');
+
         const worksSnapshot = await adminDb.collectionGroup('works')
-            .where('status', '!=', 'কাজ সম্পন্ন করা হয়েছে')
+            .where('status', 'in', pendingStatuses)
             .get();
 
         if (worksSnapshot.empty) {
