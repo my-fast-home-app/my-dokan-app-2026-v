@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster"
 import ClientAuthProvider from '@/components/ClientAuthProvider';
 import { FileKey2 } from 'lucide-react';
 import { Hind_Siliguri } from 'next/font/google';
+import { ThemeProvider } from '@/components/ThemeProvider';
 
 const hindSiliguri = Hind_Siliguri({
   subsets: ['bengali'],
@@ -53,14 +54,21 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning className={hindSiliguri.variable}>
       <head />
       <body className="font-body antialiased">
-        {isFirebaseConfigured ? (
-          <ClientAuthProvider>
-            {children}
-          </ClientAuthProvider>
-        ) : (
-          <MissingFirebaseConfig />
-        )}
-        <Toaster />
+        <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+        >
+            {isFirebaseConfigured ? (
+            <ClientAuthProvider>
+                {children}
+            </ClientAuthProvider>
+            ) : (
+            <MissingFirebaseConfig />
+            )}
+            <Toaster />
+        </ThemeProvider>
       </body>
     </html>
   );

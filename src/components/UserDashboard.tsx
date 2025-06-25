@@ -28,6 +28,7 @@ import { requestNotificationPermissionAndSaveToken, registerServiceWorker } from
 import { getMessaging, onMessage } from 'firebase/messaging';
 import BloodDonorList from './BloodDonorList';
 import { Badge } from './ui/badge';
+import { ThemeToggle } from './ThemeToggle';
 
 const passwordFormSchema = z.object({
   newPassword: z.string().min(6, 'Password must be at least 6 characters.'),
@@ -256,29 +257,30 @@ export default function UserDashboard() {
         <header className="flex justify-between items-center">
             <h1 className="text-3xl font-bold font-headline">My Dashboard</h1>
             <div className="flex items-center gap-2">
-              <Dialog open={isPasswordDialogOpen} onOpenChange={setIsPasswordDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button variant="outline"> <KeyRound className="mr-2 h-4 w-4" /> Change Password </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Change Your Password</DialogTitle>
-                    <DialogDescription> Enter and confirm your new password below. </DialogDescription>
-                  </DialogHeader>
-                  <Form {...passwordForm}>
-                    <form onSubmit={passwordForm.handleSubmit(handlePasswordChange)} className="space-y-4 py-4">
-                      <FormField control={passwordForm.control} name="newPassword" render={({ field }) => (
-                          <FormItem> <FormLabel>New Password</FormLabel> <FormControl> <Input type="password" placeholder="••••••••" {...field} /> </FormControl> <FormMessage /> </FormItem>
-                      )}/>
-                      <FormField control={passwordForm.control} name="confirmPassword" render={({ field }) => (
-                          <FormItem> <FormLabel>Confirm New Password</FormLabel> <FormControl> <Input type="password" placeholder="••••••••" {...field} /> </FormControl> <FormMessage /> </FormItem>
-                      )}/>
-                      <DialogFooter> <Button type="submit" disabled={passwordForm.formState.isSubmitting}> {passwordForm.formState.isSubmitting ? 'Saving...' : 'Save Password'} </Button> </DialogFooter>
-                    </form>
-                  </Form>
-                </DialogContent>
-              </Dialog>
-              <Button variant="outline" onClick={handleSignOut}> <LogOut className="mr-2 h-4 w-4" /> Sign Out </Button>
+                <ThemeToggle />
+                <Dialog open={isPasswordDialogOpen} onOpenChange={setIsPasswordDialogOpen}>
+                    <DialogTrigger asChild>
+                    <Button variant="outline"> <KeyRound className="mr-2 h-4 w-4" /> Change Password </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Change Your Password</DialogTitle>
+                        <DialogDescription> Enter and confirm your new password below. </DialogDescription>
+                    </DialogHeader>
+                    <Form {...passwordForm}>
+                        <form onSubmit={passwordForm.handleSubmit(handlePasswordChange)} className="space-y-4 py-4">
+                        <FormField control={passwordForm.control} name="newPassword" render={({ field }) => (
+                            <FormItem> <FormLabel>New Password</FormLabel> <FormControl> <Input type="password" placeholder="••••••••" {...field} /> </FormControl> <FormMessage /> </FormItem>
+                        )}/>
+                        <FormField control={passwordForm.control} name="confirmPassword" render={({ field }) => (
+                            <FormItem> <FormLabel>Confirm New Password</FormLabel> <FormControl> <Input type="password" placeholder="••••••••" {...field} /> </FormControl> <FormMessage /> </FormItem>
+                        )}/>
+                        <DialogFooter> <Button type="submit" disabled={passwordForm.formState.isSubmitting}> {passwordForm.formState.isSubmitting ? 'Saving...' : 'Save Password'} </Button> </DialogFooter>
+                        </form>
+                    </Form>
+                    </DialogContent>
+                </Dialog>
+                <Button variant="outline" onClick={handleSignOut}> <LogOut className="mr-2 h-4 w-4" /> Sign Out </Button>
             </div>
         </header>
 

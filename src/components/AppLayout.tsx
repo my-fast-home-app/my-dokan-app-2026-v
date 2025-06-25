@@ -23,6 +23,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import DokanLogo from './DokanLogo';
 import CustomerForm from './CustomerForm';
 import { sendTelegramMessage } from '@/services/telegram';
+import { ThemeToggle } from './ThemeToggle';
 
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -100,10 +101,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                             {user.email}
                         </p>
                     </div>
+                    <ThemeToggle />
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                           <Button variant="ghost" size="icon" onClick={handleSignOut} className="h-8 w-8 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+                           <Button variant="ghost" size="icon" onClick={handleSignOut} className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
                               <LogOut className="h-4 w-4" />
                           </Button>
                         </TooltipTrigger>
