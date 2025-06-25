@@ -11,6 +11,12 @@ if (!admin.apps.length) {
 
   try {
     const serviceAccount = JSON.parse(serviceAccountString);
+    
+    // Replace the escaped newline characters in the private key
+    if (serviceAccount.private_key) {
+        serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
+    }
+
     admin.initializeApp({
       credential: admin.credential.cert(serviceAccount),
     });
