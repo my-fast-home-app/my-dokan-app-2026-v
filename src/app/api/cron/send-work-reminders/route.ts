@@ -12,7 +12,7 @@ export async function GET() {
 
         if (worksSnapshot.empty) {
             // Still send a success message to the global chat to confirm cron is working
-            await sendTelegramMessage('✅ দৈনিক কাজের রিমাইন্ডার চেক সম্পন্ন। কোনো কাজ বাকি নেই।');
+            await sendTelegramMessage('✅ কাজের রিমাইন্ডার চেক সম্পন্ন। কোনো কাজ বাকি নেই।');
             return NextResponse.json({ message: 'No pending work found.' });
         }
 
@@ -57,7 +57,7 @@ export async function GET() {
 
         if (allWorkEntries.length > 0) {
             const workList = allWorkEntries.join('\n\n');
-            const message = `🕒 *দৈনিক কাজের অনুস্মারক* 🕒\n\nআপনার নিম্নলিখিত কাজগুলো এখনো সম্পন্ন হয়নি:\n\n${workList}\n\nঅনুগ্রহ করে কাজগুলো যত দ্রুত সম্ভব সম্পন্ন করুন।`;
+            const message = `🕒 *কাজের অনুস্মারক* 🕒\n\nআপনার নিম্নলিখিত কাজগুলো এখনো সম্পন্ন হয়নি:\n\n${workList}\n\nঅনুগ্রহ করে কাজগুলো যত দ্রুত সম্ভব সম্পন্ন করুন।`;
             await sendTelegramMessage(message);
             messagesSent = 1;
         }
@@ -76,7 +76,7 @@ export async function GET() {
              console.error(friendlyMessage);
              // Attempt to send this config error to Telegram
              try {
-                await sendTelegramMessage(`🚨 *গুরুত্বপূর্ণ নোটিশ* 🚨\n\nদৈনিক কাজের রিমাইন্ডার ফিচারটি কাজ করছে না। Firestore ডাটাবেসে একটি ইনডেক্স যোগ করতে হবে। অনুগ্রহ করে আপনার অ্যাপের সার্ভার লগ চেক করুন।`);
+                await sendTelegramMessage(`🚨 *গুরুত্বপূর্ণ নোটিশ* 🚨\n\nকাজের রিমাইন্ডার ফিচারটি কাজ করছে না। Firestore ডাটাবেসে একটি ইনডেক্স যোগ করতে হবে। অনুগ্রহ করে আপনার অ্যাপের সার্ভার লগ চেক করুন।`);
              } catch (e) {
                 console.error("Failed to send Telegram alert about missing index.", e)
              }
