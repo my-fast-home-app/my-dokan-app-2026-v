@@ -40,6 +40,7 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
   const [works, setWorks] = useState<Work[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -72,12 +73,26 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
   }, [user, customerId, router, toast]);
   
   const handleDeleteCustomer = async () => {
+    if (!customer) return;
+    setIsDeleting(true);
     try {
-      await deleteDoc(doc(db, 'customers', customerId));
-      toast({ title: "Success", description: "Customer deleted successfully." });
+      const response = await fetch('/api/admin/delete-customer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customerId: customer.id, phone: customer.phone }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to delete customer.');
+      }
+      
+      toast({ title: "Success", description: "Customer and all associated data deleted successfully." });
       router.push('/admin');
-    } catch (error) {
-      toast({ title: "Error", description: "Failed to delete customer.", variant: "destructive" });
+    } catch (error: any) {
+      toast({ title: "Error", description: error.message || "Failed to delete customer.", variant: "destructive" });
+    } finally {
+        setIsDeleting(false);
     }
   }
 
@@ -158,9 +173,9 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
   
   return (
     <div className="space-y-6">
-      <Button variant="ghost" onClick={() => router.push('/admin')} className="mb-4">
+      <Button variant="ghost" onClick={() => router.push('/admin/customers')} className="mb-4">
         <ArrowLeft className="mr-2 h-4 w-4" />
-        Back to Dashboard
+        Back to All Customers
       </Button>
       
       <Card className="shadow-lg">
@@ -177,18 +192,21 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
               </CustomerForm>
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="destructive"><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
+                  <Button variant="destructive" disabled={isDeleting}><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
                     <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This action cannot be undone. This will permanently delete the customer and all their associated work and payment data.
+                      This action cannot be undone. This will permanently delete the customer, their login, and all associated work and payment data.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleDeleteCustomer}>Continue</AlertDialogAction>
+                    <AlertDialogAction onClick={handleDeleteCustomer} disabled={isDeleting}>
+                        {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Continue
+                    </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>

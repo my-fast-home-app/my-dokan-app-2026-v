@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
 import type { Customer } from '@/lib/types';
+import { Loader2 } from 'lucide-react';
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -68,28 +69,47 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
 
     try {
       if (customer) {
-        // Edit existing customer - password and phone cannot be changed from here.
+        // Edit existing customer
+        const cleanedNewPhone = values.phone.replace(/\D/g, '');
+
+        // 1. Update phone number via API if it has changed
+        if (cleanedNewPhone !== customer.phone) {
+            const phoneResponse = await fetch('/api/admin/update-customer-phone', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    customerId: customer.id,
+                    oldPhone: customer.phone,
+                    newPhone: cleanedNewPhone,
+                }),
+            });
+
+            if (!phoneResponse.ok) {
+                const errorData = await phoneResponse.json();
+                throw new Error(errorData.error || 'Failed to update phone number.');
+            }
+        }
+        
+        // 2. Update other customer details in Firestore
         const customerRef = doc(db, 'customers', customer.id);
-        const { password, ...customerData } = values;
-        await setDoc(customerRef, { ...customer, ...customerData }, { merge: true });
+        const { password, phone, ...otherData } = values; // Exclude password and phone
+        await setDoc(customerRef, otherData, { merge: true });
+
         toast({ title: 'Success', description: 'Customer updated successfully.' });
+
       } else {
         // Add new customer
-        const password = values.password || '123456'; // Use default password if not provided
-        
-        // Clean the phone number to remove any non-digit characters for consistency.
+        const password = values.password || '123456';
         const cleanedPhone = values.phone.replace(/\D/g, '');
         const customerEmail = `+88${cleanedPhone}@customer.lekhajokha`;
         
-        // Step 1: Create user in Firebase Auth
         await createUserWithEmailAndPassword(auth, customerEmail, password);
         
-        // Step 2: Add customer to Firestore
         const { password: _password, ...customerData } = values;
         await addDoc(collection(db, 'customers'), {
           ...customerData,
-          phone: cleanedPhone, // Store the cleaned, consistent phone number
-          userId: adminUser.uid, // The admin's ID
+          phone: cleanedPhone,
+          userId: adminUser.uid,
           totalBilled: 0,
           totalPaid: 0,
           dueAmount: 0,
@@ -102,7 +122,7 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
       setOpen(false);
     } catch (error: any) {
       console.error('Error saving customer: ', error);
-      let description = 'Failed to save customer.';
+      let description = error.message || 'Failed to save customer.';
       if (error.code === 'auth/email-already-in-use') {
         description = 'A customer with this phone number already exists.';
       } else if (error.code === 'auth/weak-password') {
@@ -133,7 +153,7 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
                 <FormItem>
                   <FormLabel>Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Rahim Uddin" {...field} />
+                    <Input placeholder="e.g. Rahim Uddin" {...field} disabled={loading} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -146,7 +166,7 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
                 <FormItem>
                   <FormLabel>Phone</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. 017..." {...field} disabled={!!customer} />
+                    <Input placeholder="e.g. 017..." {...field} disabled={loading} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -159,7 +179,7 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
                 <FormItem>
                   <FormLabel>Address</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Bazar Road" {...field} />
+                    <Input placeholder="e.g. Bazar Road" {...field} disabled={loading} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -190,13 +210,14 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
                 <FormItem>
                   <FormLabel>Notes (Optional)</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Pays on time" {...field} />
+                    <Input placeholder="e.g. Pays on time" {...field} disabled={loading} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
             <Button type="submit" disabled={loading} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground">
+              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {loading ? 'Saving...' : 'Save Customer'}
             </Button>
           </form>
