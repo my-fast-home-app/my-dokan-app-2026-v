@@ -50,6 +50,9 @@ export default function LoginPage() {
         case 'auth/weak-password':
           description = 'The password is too weak. Please use a stronger password.';
           break;
+        case 'auth/configuration-not-found':
+          description = 'Authentication method not enabled. Please enable Email/Password and Google sign-in in your Firebase Console.';
+          break;
         default:
           description = error.message;
           break;
@@ -82,6 +85,9 @@ export default function LoginPage() {
           case 'auth/popup-closed-by-user':
             setLoading(false);
             return; // Don't show a toast for this, it's not an error.
+          case 'auth/configuration-not-found':
+            description = 'Authentication method not enabled. Please enable Email/Password and Google sign-in in your Firebase Console.';
+            break;
           default:
             description = error.message;
             break;
