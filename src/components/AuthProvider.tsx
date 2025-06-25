@@ -30,7 +30,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setUser(user);
       if (user) {
         const providerId = user.providerData[0]?.providerId;
-        setIsAdmin(providerId === 'password' || providerId === 'google.com');
+        // A customer's email will be in the format +88...@customer.lekhajokha
+        const isCustomer = user.email?.includes('@customer.lekhajokha');
+
+        // An admin is someone logged in with Google, or with a password but not a customer email format.
+        const isAdminUser = providerId === 'google.com' || (providerId === 'password' && !isCustomer);
+        setIsAdmin(isAdminUser);
       } else {
         setIsAdmin(null);
       }

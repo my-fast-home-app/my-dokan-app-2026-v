@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { db } from '@/lib/firebase';
+import { db, auth } from '@/lib/firebase';
 import { collection, addDoc, doc, setDoc } from 'firebase/firestore';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { useAuth } from './AuthProvider';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,6 +27,13 @@ const formSchema = z.object({
   phone: z.string().min(10, 'Phone number must be at least 10 digits.'),
   address: z.string().min(3, 'Address is required.'),
   notes: z.string().optional(),
+  password: z.string().optional(),
+}).refine(data => {
+    // Make password required only for new customers
+    return !data.password || data.password.length >= 6;
+}, {
+    message: 'Password must be at least 6 characters.',
+    path: ['password'],
 });
 
 type CustomerFormProps = {
@@ -35,7 +43,7 @@ type CustomerFormProps = {
 };
 
 export default function CustomerForm({ children, customer, onSuccess }: CustomerFormProps) {
-  const { user } = useAuth();
+  const { user: adminUser } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -47,39 +55,61 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
       phone: customer?.phone ?? '',
       address: customer?.address ?? '',
       notes: customer?.notes ?? '',
+      password: '',
     },
   });
-
+  
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    if (!user) {
-      toast({ title: 'Error', description: 'You must be logged in.', variant: 'destructive' });
+    if (!adminUser || !auth) {
+      toast({ title: 'Error', description: 'You must be logged in as an admin.', variant: 'destructive' });
       return;
     }
     setLoading(true);
 
     try {
       if (customer) {
-        // Edit existing customer
+        // Edit existing customer - password cannot be changed from here.
         const customerRef = doc(db, 'customers', customer.id);
-        await setDoc(customerRef, { ...customer, ...values }, { merge: true });
+        const { password, ...customerData } = values;
+        await setDoc(customerRef, { ...customer, ...customerData }, { merge: true });
         toast({ title: 'Success', description: 'Customer updated successfully.' });
       } else {
         // Add new customer
+        if (!values.password) {
+            form.setError('password', { type: 'manual', message: 'Password is required for new customers.' });
+            setLoading(false);
+            return;
+        }
+
+        const customerEmail = `+88${values.phone.replace(/\D/g, '')}@customer.lekhajokha`;
+        
+        // Step 1: Create user in Firebase Auth
+        await createUserWithEmailAndPassword(auth, customerEmail, values.password);
+        
+        // Step 2: Add customer to Firestore
+        const { password, ...customerData } = values;
         await addDoc(collection(db, 'customers'), {
-          ...values,
-          userId: user.uid,
+          ...customerData,
+          userId: adminUser.uid, // The admin's ID
           totalBilled: 0,
           totalPaid: 0,
           dueAmount: 0,
         });
+
         toast({ title: 'Success', description: 'Customer added successfully.' });
       }
       form.reset();
       onSuccess?.();
       setOpen(false);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error saving customer: ', error);
-      toast({ title: 'Error', description: 'Failed to save customer.', variant: 'destructive' });
+      let description = 'Failed to save customer.';
+      if (error.code === 'auth/email-already-in-use') {
+        description = 'A customer with this phone number already exists.';
+      } else if (error.code === 'auth/weak-password') {
+        description = 'Password is too weak. It must be at least 6 characters.';
+      }
+      toast({ title: 'Error', description, variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -117,7 +147,7 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
                 <FormItem>
                   <FormLabel>Phone</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. 017..." {...field} />
+                    <Input placeholder="e.g. 017..." {...field} disabled={!!customer} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -136,6 +166,21 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
                 </FormItem>
               )}
             />
+            {!customer && (
+                 <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Password</FormLabel>
+                        <FormControl>
+                            <Input type="password" placeholder="••••••••" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+            )}
             <FormField
               control={form.control}
               name="notes"

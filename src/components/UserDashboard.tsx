@@ -28,7 +28,7 @@ export default function UserDashboard() {
 
   useEffect(() => {
     if (authLoading) return;
-    if (!user || !user.phoneNumber) {
+    if (!user || !user.email) {
       setLoading(false);
       return;
     }
@@ -37,7 +37,15 @@ export default function UserDashboard() {
       setLoading(true);
       setError(null);
       try {
-        const q = query(collection(db, 'customers'), where('phone', '==', user.phoneNumber));
+        const userEmail = user.email;
+        if (!userEmail || !userEmail.includes('@customer.lekhajokha')) {
+          setError('This is not a valid customer account.');
+          setLoading(false);
+          return;
+        }
+
+        const customerPhone = userEmail.split('@')[0].replace('+88', '');
+        const q = query(collection(db, 'customers'), where('phone', '==', customerPhone));
         const querySnapshot = await getDocs(q);
 
         if (querySnapshot.empty) {
