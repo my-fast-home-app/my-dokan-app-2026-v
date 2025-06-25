@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { collection, query, where, onSnapshot, doc, getDocs, orderBy } from 'firebase/firestore';
 import { db, auth } from '@/lib/firebase';
 import { useAuth } from './AuthProvider';
-import { signOut } from 'firebase/auth';
+import { signOut, updatePassword } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import type { Customer, Work, Payment } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
@@ -12,19 +12,41 @@ import { Button } from './ui/button';
 import { Skeleton } from './ui/skeleton';
 import { formatCurrency } from '@/lib/utils';
 import { format } from 'date-fns';
-import { LogOut } from 'lucide-react';
+import { LogOut, KeyRound } from 'lucide-react';
 import Image from 'next/image';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from './ui/input';
+import { useToast } from '@/hooks/use-toast';
+
+const passwordFormSchema = z.object({
+  newPassword: z.string().min(6, 'Password must be at least 6 characters.'),
+  confirmPassword: z.string(),
+}).refine(data => data.newPassword === data.confirmPassword, {
+  message: "Passwords don't match.",
+  path: ['confirmPassword'],
+});
 
 export default function UserDashboard() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
   
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [works, setWorks] = useState<Work[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
+
+  const passwordForm = useForm<z.infer<typeof passwordFormSchema>>({
+    resolver: zodResolver(passwordFormSchema),
+    defaultValues: { newPassword: '', confirmPassword: '' },
+  });
 
   useEffect(() => {
     if (authLoading) return;
@@ -61,7 +83,6 @@ export default function UserDashboard() {
             setCustomer({ id: doc.id, ...doc.data() } as Customer);
         });
 
-        // Set up listeners for works and payments
         const worksQuery = query(collection(db, 'customers', customerData.id, 'works'), orderBy('date', 'desc'));
         const unsubWorks = onSnapshot(worksQuery, (snapshot) => {
           setWorks(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Work)));
@@ -97,6 +118,26 @@ export default function UserDashboard() {
     router.push('/login');
   };
 
+  const handlePasswordChange = async (values: z.infer<typeof passwordFormSchema>) => {
+    if (!user) {
+      toast({ title: 'Error', description: 'You are not logged in.', variant: 'destructive' });
+      return;
+    }
+    try {
+      await updatePassword(user, values.newPassword);
+      toast({ title: 'Success', description: 'Your password has been updated.' });
+      passwordForm.reset();
+      setIsPasswordDialogOpen(false);
+    } catch (error: any) {
+      let description = 'Failed to update password. Please try again.';
+      if (error.code === 'auth/requires-recent-login') {
+        description = 'This is a security-sensitive operation. Please sign out and sign back in before changing your password.';
+      }
+      toast({ title: 'Error', description, variant: 'destructive' });
+    }
+  };
+
+
   if (loading || authLoading) {
     return (
        <div className="flex items-center justify-center min-h-screen bg-background">
@@ -131,10 +172,63 @@ export default function UserDashboard() {
     <div className="container mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
         <header className="flex justify-between items-center">
             <h1 className="text-3xl font-bold font-headline">My Dashboard</h1>
-            <Button variant="outline" onClick={handleSignOut}>
-                <LogOut className="mr-2 h-4 w-4" />
-                Sign Out
-            </Button>
+            <div className="flex items-center gap-2">
+              <Dialog open={isPasswordDialogOpen} onOpenChange={setIsPasswordDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline">
+                    <KeyRound className="mr-2 h-4 w-4" />
+                    Change Password
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Change Your Password</DialogTitle>
+                    <DialogDescription>
+                      Enter and confirm your new password below.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <Form {...passwordForm}>
+                    <form onSubmit={passwordForm.handleSubmit(handlePasswordChange)} className="space-y-4 py-4">
+                      <FormField
+                        control={passwordForm.control}
+                        name="newPassword"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>New Password</FormLabel>
+                            <FormControl>
+                              <Input type="password" placeholder="••••••••" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={passwordForm.control}
+                        name="confirmPassword"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Confirm New Password</FormLabel>
+                            <FormControl>
+                              <Input type="password" placeholder="••••••••" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <DialogFooter>
+                        <Button type="submit" disabled={passwordForm.formState.isSubmitting}>
+                          {passwordForm.formState.isSubmitting ? 'Saving...' : 'Save Password'}
+                        </Button>
+                      </DialogFooter>
+                    </form>
+                  </Form>
+                </DialogContent>
+              </Dialog>
+              <Button variant="outline" onClick={handleSignOut}>
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Sign Out
+              </Button>
+            </div>
         </header>
 
         <Card className="shadow-lg">

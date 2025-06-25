@@ -18,7 +18,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
 import type { Customer } from '@/lib/types';
 
@@ -29,7 +29,7 @@ const formSchema = z.object({
   notes: z.string().optional(),
   password: z.string().optional(),
 }).refine(data => {
-    // Make password required only for new customers
+    // If a password is provided, it must be at least 6 characters.
     return !data.password || data.password.length >= 6;
 }, {
     message: 'Password must be at least 6 characters.',
@@ -75,8 +75,10 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
         toast({ title: 'Success', description: 'Customer updated successfully.' });
       } else {
         // Add new customer
-        if (!values.password) {
-            form.setError('password', { type: 'manual', message: 'Password is required for new customers.' });
+        const password = values.password || '123456'; // Use default password if not provided
+        
+        if (password.length < 6) {
+            form.setError('password', { type: 'manual', message: 'Password must be at least 6 characters.' });
             setLoading(false);
             return;
         }
@@ -84,10 +86,10 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
         const customerEmail = `+88${values.phone.replace(/\D/g, '')}@customer.lekhajokha`;
         
         // Step 1: Create user in Firebase Auth
-        await createUserWithEmailAndPassword(auth, customerEmail, values.password);
+        await createUserWithEmailAndPassword(auth, customerEmail, password);
         
         // Step 2: Add customer to Firestore
-        const { password, ...customerData } = values;
+        const { password: _password, ...customerData } = values;
         await addDoc(collection(db, 'customers'), {
           ...customerData,
           userId: adminUser.uid, // The admin's ID
@@ -172,10 +174,13 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
                     name="password"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Password</FormLabel>
+                        <FormLabel>Password (Optional)</FormLabel>
                         <FormControl>
                             <Input type="password" placeholder="••••••••" {...field} />
                         </FormControl>
+                        <FormDescription>
+                            Leave blank to set default password to '123456'.
+                        </FormDescription>
                         <FormMessage />
                         </FormItem>
                     )}
