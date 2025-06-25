@@ -22,6 +22,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from './ui/input';
 import { useToast } from '@/hooks/use-toast';
+import { sendTelegramMessage } from '@/services/telegram';
 
 const passwordFormSchema = z.object({
   newPassword: z.string().min(6, 'Password must be at least 6 characters.'),
@@ -114,6 +115,12 @@ export default function UserDashboard() {
 
   const handleSignOut = async () => {
     if (auth) {
+      if (customer) {
+        const message = `👋 *User Logout Alert* 👋\n\nUser logged out:\nName: \`${customer.name}\`\nPhone: \`+88${customer.phone}\``;
+        await sendTelegramMessage(message);
+      } else if (user) {
+        await sendTelegramMessage(`👋 *User Logout Alert* 👋\n\nA user with email \`${user.email}\` has logged out.`);
+      }
       await signOut(auth);
     }
     router.push('/login');

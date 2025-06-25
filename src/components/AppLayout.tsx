@@ -22,6 +22,7 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import DokanLogo from './DokanLogo';
 import CustomerForm from './CustomerForm';
+import { sendTelegramMessage } from '@/services/telegram';
 
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -30,7 +31,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
 
   const handleSignOut = async () => {
-    if (auth) {
+    if (auth && user) {
+      const message = `👋 *Admin Logout Alert* 👋\n\nAn admin has logged out:\nEmail: \`${user.email}\``;
+      await sendTelegramMessage(message);
+      await signOut(auth);
+    } else if (auth) {
       await signOut(auth);
     }
     router.push('/admin/login');
