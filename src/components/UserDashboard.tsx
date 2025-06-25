@@ -26,6 +26,7 @@ import { useToast } from '@/hooks/use-toast';
 import { sendTelegramMessage } from '@/services/telegram';
 import { requestNotificationPermissionAndSaveToken, registerServiceWorker } from '@/lib/fcm-client';
 import { getMessaging, onMessage } from 'firebase/messaging';
+import BloodDonorList from './BloodDonorList';
 
 const passwordFormSchema = z.object({
   newPassword: z.string().min(6, 'Password must be at least 6 characters.'),
@@ -275,11 +276,12 @@ export default function UserDashboard() {
         </Card>
 
         <Tabs defaultValue="overview" className="w-full">
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full grid-cols-5">
                 <TabsTrigger value="overview">Overview</TabsTrigger>
                 <TabsTrigger value="work">Work History</TabsTrigger>
                 <TabsTrigger value="payments">Payment History</TabsTrigger>
                 <TabsTrigger value="notifications">Notifications</TabsTrigger>
+                <TabsTrigger value="bloodDonors">রক্তদাতার তালিকা</TabsTrigger>
             </TabsList>
             <TabsContent value="overview">
                 <Card>
@@ -402,6 +404,9 @@ export default function UserDashboard() {
                         )}
                     </CardContent>
                 </Card>
+            </TabsContent>
+            <TabsContent value="bloodDonors">
+                <BloodDonorList isReadOnly />
             </TabsContent>
         </Tabs>
     </div>

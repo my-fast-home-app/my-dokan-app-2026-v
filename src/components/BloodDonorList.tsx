@@ -26,7 +26,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { useToast } from '@/hooks/use-toast';
 
-export default function BloodDonorList() {
+export default function BloodDonorList({ isReadOnly = false }: { isReadOnly?: boolean }) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [donors, setDonors] = useState<BloodDonor[]>([]);
@@ -120,9 +120,11 @@ export default function BloodDonorList() {
                 ))}
               </SelectContent>
             </Select>
-            <BloodDonorForm>
-                <Button className="w-full sm:w-auto flex-grow sm:flex-grow-0"><PlusCircle className="mr-2 h-4 w-4"/> নতুন রক্তদাতা যোগ</Button>
-            </BloodDonorForm>
+            {!isReadOnly && (
+              <BloodDonorForm>
+                  <Button className="w-full sm:w-auto flex-grow sm:flex-grow-0"><PlusCircle className="mr-2 h-4 w-4"/> নতুন রক্তদাতা যোগ</Button>
+              </BloodDonorForm>
+            )}
           </div>
         </div>
       </CardHeader>
@@ -154,31 +156,33 @@ export default function BloodDonorList() {
                     <p className="flex items-center gap-2"><Calendar className="h-4 w-4" /> শেষ রক্তদান: {format(donor.lastDonationDate.toDate(), 'PP')}</p>
                 </div>
               </div>
-              <div className="mt-4 border-t pt-3 flex gap-2">
-                 <BloodDonorForm donor={donor}>
-                    <Button variant="outline" className="w-full"><Edit className="mr-2 h-4 w-4" /> Edit</Button>
-                 </BloodDonorForm>
-                 <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="destructive" className="w-full"><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>আপনি কি নিশ্চিত?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          এই রক্তদাতার তথ্য মুছে ফেলা হবে। এই কাজটি আর ফেরানো যাবে না।
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>বাতিল করুন</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => handleDeleteDonor(donor.id)} disabled={isDeleting === donor.id}>
-                            {isDeleting === donor.id && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            ডিলিট করুন
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-              </div>
+              {!isReadOnly && (
+                <div className="mt-4 border-t pt-3 flex gap-2">
+                  <BloodDonorForm donor={donor}>
+                      <Button variant="outline" className="w-full"><Edit className="mr-2 h-4 w-4" /> Edit</Button>
+                  </BloodDonorForm>
+                  <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="destructive" className="w-full"><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>আপনি কি নিশ্চিত?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            এই রক্তদাতার তথ্য মুছে ফেলা হবে। এই কাজটি আর ফেরানো যাবে না।
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>বাতিল করুন</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => handleDeleteDonor(donor.id)} disabled={isDeleting === donor.id}>
+                              {isDeleting === donor.id && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                              ডিলিট করুন
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                </div>
+              )}
             </Card>
           ))}
           {!loading && filteredDonors.length === 0 && (
