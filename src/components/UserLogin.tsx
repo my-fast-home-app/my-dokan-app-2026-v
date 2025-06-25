@@ -64,13 +64,17 @@ export default function UserLogin() {
       toast({ title: 'OTP Sent', description: 'Please check your phone for the OTP.' });
     } catch (error: any) {
       console.error(error);
+      let title = "Error"
       let description = "Failed to send OTP. Please try again.";
       if (error.code === 'auth/invalid-phone-number') {
         description = "Invalid phone number provided. Please enter a valid number.";
       } else if (error.code === 'auth/too-many-requests') {
         description = "Too many requests. Please try again later.";
+      } else if (error.code === 'auth/billing-not-enabled') {
+        title = "Configuration Error"
+        description = "Phone Authentication requires upgrading your Firebase project to the Blaze plan. Please enable billing in your Firebase Console.";
       }
-      toast({ title: 'Error', description, variant: 'destructive' });
+      toast({ title: title, description, variant: 'destructive' });
     } finally {
       setLoading(false);
     }
