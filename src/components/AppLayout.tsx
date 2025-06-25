@@ -65,7 +65,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             {user && (
                 <div className="flex items-center gap-2 p-2 rounded-md m-2 hover:bg-sidebar-border">
                     <Avatar className="h-10 w-10">
-                        <AvatarImage src={user.photoURL ?? ''} alt={user.displayName ?? 'User'} />
+                        <AvatarImage src="https://cdn-icons-png.freepik.com/512/2419/2419329.png" alt="Admin" />
                         <AvatarFallback>{getInitials(user.email)}</AvatarFallback>
                     </Avatar>
                     <div className="flex-1 overflow-hidden">
