@@ -36,7 +36,8 @@ export async function POST(request: Request) {
         } else {
             // Fallback for local development if APP_URL is not set
             const host = request.headers.get('host');
-            const protocol = host?.includes('localhost') ? 'http' : 'https';
+            const isLocal = host?.includes('localhost') || host?.includes('127.0.0.1');
+            const protocol = isLocal ? 'http' : 'https';
             callbackURL = `${protocol}://${host}/api/bkash/callback`;
         }
 
