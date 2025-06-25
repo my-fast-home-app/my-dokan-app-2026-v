@@ -26,7 +26,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { useToast } from '@/hooks/use-toast';
 
-export default function BloodDonorList({ isReadOnly = false }: { isReadOnly?: boolean }) {
+export default function BloodDonorList({ isReadOnly = false, adminId }: { isReadOnly?: boolean; adminId?: string }) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [donors, setDonors] = useState<BloodDonor[]>([]);
@@ -36,15 +36,18 @@ export default function BloodDonorList({ isReadOnly = false }: { isReadOnly?: bo
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
 
   const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+  
+  const ownerId = adminId || user?.uid;
 
   useEffect(() => {
-    if (!user) {
+    if (!ownerId) {
         setLoading(false);
         return;
     }
     setLoading(true);
     
-    // Query all donors without a 'where' clause to avoid needing a composite index.
+    // Query all donors. We will filter by ownerId on the client side
+    // to avoid needing a composite index for different users.
     const q = query(collection(db, 'blood_donors'));
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
@@ -53,8 +56,8 @@ export default function BloodDonorList({ isReadOnly = false }: { isReadOnly?: bo
         allDonors.push({ id: doc.id, ...doc.data() } as BloodDonor);
       });
 
-      // Filter by userId on the client side.
-      const userDonors = allDonors.filter(donor => donor.userId === user.uid);
+      // Filter by ownerId on the client side.
+      const userDonors = allDonors.filter(donor => donor.userId === ownerId);
       
       // Sort the filtered donors.
       userDonors.sort((a, b) => a.name.localeCompare(b.name));
@@ -68,7 +71,7 @@ export default function BloodDonorList({ isReadOnly = false }: { isReadOnly?: bo
     });
 
     return () => unsubscribe();
-  }, [user, toast]);
+  }, [ownerId, toast]);
 
   const filteredDonors = useMemo(() => {
     return donors.filter(donor => {

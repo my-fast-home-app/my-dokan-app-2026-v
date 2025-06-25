@@ -170,7 +170,7 @@ export default function UserDashboard() {
   const handleSignOut = async () => {
     if (auth) {
       if (customer) {
-        const message = `👤 User Logout 👤\n\nUser: ${customer.name}\nPhone: +88${customer.phone}\nTotal Paid: ${formatCurrency(customer.totalPaid)}\nDue Amount: ${formatCurrency(customer.dueAmount)}`;
+        const message = `👋 User Logout Alert 👋\n\nA user, ${customer.name}, has logged out.`;
         await sendTelegramMessage(message);
       } else if (user) {
         await sendTelegramMessage(`👋 User Logout Alert 👋\n\nA user with email ${user.email} has logged out.`);
@@ -188,7 +188,7 @@ export default function UserDashboard() {
     try {
       await updatePassword(user, values.newPassword);
       toast({ title: 'Success', description: 'Your password has been updated.' });
-      const message = `🔑 Password Changed 🔑\n\nUser: ${customer.name}\nPhone: +88${customer.phone} has just changed their password.`;
+      const message = `🔑 Password Changed 🔑\n\nUser: ${customer.name} has just changed their password.`;
       await sendTelegramMessage(message);
       passwordForm.reset();
       setIsPasswordDialogOpen(false);
@@ -430,7 +430,7 @@ export default function UserDashboard() {
                 </Card>
             </TabsContent>
             <TabsContent value="bloodDonors">
-                <BloodDonorList isReadOnly />
+                <BloodDonorList isReadOnly adminId={customer.userId} />
             </TabsContent>
         </Tabs>
     </div>
