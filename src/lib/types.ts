@@ -31,3 +31,14 @@ export interface Payment {
   note: string;
   userId: string;
 }
+
+export interface BloodDonor {
+  id: string;
+  name: string;
+  bloodGroup: string;
+  phone: string;
+  address: string;
+  lastDonationDate: Timestamp;
+  isAvailable: boolean;
+  userId: string;
+}

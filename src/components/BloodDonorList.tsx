@@ -1,0 +1,176 @@
+'use client';
+
+import { useState, useEffect, useMemo } from 'react';
+import { collection, query, onSnapshot, where, deleteDoc, doc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import type { BloodDonor } from '@/lib/types';
+import { useAuth } from './AuthProvider';
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Input } from './ui/input';
+import { Search, Droplet, Phone, MapPin, Calendar, PlusCircle, Edit, Trash2, Loader2 } from 'lucide-react';
+import { Skeleton } from './ui/skeleton';
+import { Button } from './ui/button';
+import { format } from 'date-fns';
+import BloodDonorForm from './BloodDonorForm';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { useToast } from '@/hooks/use-toast';
+
+export default function BloodDonorList() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [donors, setDonors] = useState<BloodDonor[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [bloodGroupFilter, setBloodGroupFilter] = useState('all');
+  const [isDeleting, setIsDeleting] = useState<string | null>(null);
+
+  const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+
+  useEffect(() => {
+    if (!user) return;
+    setLoading(true);
+    const q = query(collection(db, 'blood_donors'), where('userId', '==', user.uid));
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const donorsData: BloodDonor[] = [];
+      querySnapshot.forEach((doc) => {
+        donorsData.push({ id: doc.id, ...doc.data() } as BloodDonor);
+      });
+      setDonors(donorsData.sort((a, b) => a.name.localeCompare(b.name)));
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [user]);
+
+  const filteredDonors = useMemo(() => {
+    return donors.filter(donor => {
+      const matchesSearchTerm =
+        donor.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        donor.phone.includes(searchTerm);
+      const matchesBloodGroup =
+        bloodGroupFilter === 'all' || donor.bloodGroup === bloodGroupFilter;
+      return matchesSearchTerm && matchesBloodGroup;
+    });
+  }, [donors, searchTerm, bloodGroupFilter]);
+  
+  const handleDeleteDonor = async (donorId: string) => {
+    setIsDeleting(donorId);
+    try {
+        await deleteDoc(doc(db, "blood_donors", donorId));
+        toast({ title: "Success", description: "Donor deleted successfully." });
+    } catch (error) {
+        toast({ title: "Error", description: "Failed to delete donor.", variant: "destructive" });
+        console.error("Error deleting donor: ", error);
+    } finally {
+        setIsDeleting(null);
+    }
+  }
+
+  return (
+    <Card className="shadow-lg">
+      <CardHeader>
+        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+          <CardTitle className="text-xl">রক্তদাতার তালিকা</CardTitle>
+          <div className="flex w-full md:w-auto gap-2 flex-wrap">
+            <div className="relative w-full sm:w-auto flex-grow sm:flex-grow-0">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
+              <Input
+                placeholder="নাম বা ফোন দিয়ে খুঁজুন"
+                className="pl-9"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <Select onValueChange={setBloodGroupFilter} defaultValue="all">
+              <SelectTrigger className="w-full sm:w-[180px]">
+                <SelectValue placeholder="রক্তের গ্রুপ" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">সকল গ্রুপ</SelectItem>
+                {bloodGroups.map(group => (
+                    <SelectItem key={group} value={group}>{group}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <BloodDonorForm>
+                <Button className="w-full sm:w-auto flex-grow sm:flex-grow-0"><PlusCircle className="mr-2 h-4 w-4"/> নতুন রক্তদাতা যোগ</Button>
+            </BloodDonorForm>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {loading && Array.from({ length: 8 }).map((_, i) => (
+            <Card key={i} className="p-4 space-y-3">
+              <Skeleton className="h-6 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-4 w-full" />
+            </Card>
+          ))}
+          {!loading && filteredDonors.map(donor => (
+            <Card 
+              key={donor.id} 
+              className="p-4 flex flex-col justify-between hover:shadow-xl hover:border-primary transition-all"
+            >
+              <div>
+                <div className="flex items-start justify-between">
+                  <h3 className="font-bold text-lg font-headline">{donor.name}</h3>
+                   <div className={`text-xs font-bold p-1 rounded-full px-2 ${donor.isAvailable ? 'text-green-800 bg-green-200' : 'text-red-800 bg-red-200'}`}>
+                    {donor.isAvailable ? 'Available' : 'Unavailable'}
+                  </div>
+                </div>
+                <div className="mt-2 space-y-1 text-sm text-muted-foreground">
+                    <p className="flex items-center gap-2 font-semibold text-destructive"><Droplet className="h-4 w-4" /> {donor.bloodGroup}</p>
+                    <p className="flex items-center gap-2"><Phone className="h-4 w-4" /> {donor.phone}</p>
+                    <p className="flex items-center gap-2"><MapPin className="h-4 w-4" /> {donor.address}</p>
+                    <p className="flex items-center gap-2"><Calendar className="h-4 w-4" /> শেষ রক্তদান: {format(donor.lastDonationDate.toDate(), 'PP')}</p>
+                </div>
+              </div>
+              <div className="mt-4 border-t pt-3 flex gap-2">
+                 <BloodDonorForm donor={donor}>
+                    <Button variant="outline" className="w-full"><Edit className="mr-2 h-4 w-4" /> Edit</Button>
+                 </BloodDonorForm>
+                 <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="destructive" className="w-full"><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>আপনি কি নিশ্চিত?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          এই রক্তদাতার তথ্য মুছে ফেলা হবে। এই কাজটি আর ফেরানো যাবে না।
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>বাতিল করুন</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => handleDeleteDonor(donor.id)} disabled={isDeleting === donor.id}>
+                            {isDeleting === donor.id && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            ডিলিট করুন
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+              </div>
+            </Card>
+          ))}
+          {!loading && filteredDonors.length === 0 && (
+            <div className="col-span-full text-center py-10">
+              <p className="text-muted-foreground">কোনো রক্তদাতা পাওয়া যায়নি।</p>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
