@@ -60,7 +60,7 @@ export default function CustomerList() {
               />
             </div>
             <CustomerForm>
-              <Button>
+              <Button className="bg-accent hover:bg-accent/90 text-accent-foreground">
                 <UserPlus className="mr-2 h-4 w-4" />
                 Add New Customer
               </Button>
