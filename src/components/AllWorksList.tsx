@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collectionGroup, query, onSnapshot, orderBy, getDocs, collection, where } from 'firebase/firestore';
+import { collectionGroup, query, onSnapshot, getDocs, collection, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Work } from '@/lib/types';
 import { useAuth } from './AuthProvider';
@@ -39,8 +39,8 @@ export default function AllWorksList() {
       // 2. Query all works using a collection group query
       const worksQuery = query(
         collectionGroup(db, 'works'),
-        where('userId', '==', user.uid),
-        orderBy('date', 'desc')
+        where('userId', '==', user.uid)
+        // orderBy('date', 'desc') // This requires a composite index, so we sort on the client
       );
 
       const unsubscribe = onSnapshot(worksQuery, (querySnapshot) => {
@@ -52,6 +52,8 @@ export default function AllWorksList() {
             customerName: customerMap.get(work.customerId) || 'Unknown Customer',
           });
         });
+        // Sort on the client side to avoid needing a composite index
+        worksData.sort((a, b) => b.date.toDate().getTime() - a.date.toDate().getTime());
         setWorks(worksData);
         setLoading(false);
       });

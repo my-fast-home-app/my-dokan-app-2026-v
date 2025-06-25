@@ -41,25 +41,31 @@ export default function MonthlyReport() {
     const end = endOfMonth(currentMonth);
 
     try {
-      // Fetch works for the month
+      // Fetch ALL works for the user to filter on the client, avoiding composite index
       const worksQuery = query(
         collectionGroup(db, 'works'),
-        where('userId', '==', user.uid),
-        where('date', '>=', Timestamp.fromDate(start)),
-        where('date', '<=', Timestamp.fromDate(end))
+        where('userId', '==', user.uid)
       );
       const worksSnapshot = await getDocs(worksQuery);
-      const works = worksSnapshot.docs.map(doc => doc.data() as Work);
+      const works = worksSnapshot.docs
+        .map(doc => doc.data() as Work)
+        .filter(work => {
+            const workDate = work.date.toDate();
+            return workDate >= start && workDate <= end;
+        });
 
-      // Fetch payments for the month
+      // Fetch ALL payments for the user to filter on the client, avoiding composite index
       const paymentsQuery = query(
         collectionGroup(db, 'payments'),
-        where('userId', '==', user.uid),
-        where('date', '>=', Timestamp.fromDate(start)),
-        where('date', '<=', Timestamp.fromDate(end))
+        where('userId', '==', user.uid)
       );
       const paymentsSnapshot = await getDocs(paymentsQuery);
-      const payments = paymentsSnapshot.docs.map(doc => doc.data() as Payment);
+      const payments = paymentsSnapshot.docs
+        .map(doc => doc.data() as Payment)
+        .filter(payment => {
+            const paymentDate = payment.date.toDate();
+            return paymentDate >= start && paymentDate <= end;
+        });
 
       const totalBilled = works.reduce((sum, work) => sum + work.amount, 0);
       const totalPaid = payments.reduce((sum, payment) => sum + payment.amount, 0);

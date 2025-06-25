@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collectionGroup, query, onSnapshot, orderBy, getDocs, collection, where } from 'firebase/firestore';
+import { collectionGroup, query, onSnapshot, getDocs, collection, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Payment } from '@/lib/types';
 import { useAuth } from './AuthProvider';
@@ -39,8 +39,8 @@ export default function AllPaymentsList() {
       // 2. Query all payments using a collection group query
       const paymentsQuery = query(
         collectionGroup(db, 'payments'),
-        where('userId', '==', user.uid),
-        orderBy('date', 'desc')
+        where('userId', '==', user.uid)
+        // orderBy('date', 'desc') // This requires a composite index, so we sort on the client
       );
 
       const unsubscribe = onSnapshot(paymentsQuery, (querySnapshot) => {
@@ -52,6 +52,8 @@ export default function AllPaymentsList() {
             customerName: customerMap.get(payment.customerId) || 'Unknown Customer',
           });
         });
+        // Sort on the client side to avoid needing a composite index
+        paymentsData.sort((a, b) => b.date.toDate().getTime() - a.date.toDate().getTime());
         setPayments(paymentsData);
         setLoading(false);
       });
