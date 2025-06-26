@@ -7,7 +7,7 @@ import type { BloodDonor } from '@/lib/types';
 import { useAuth } from './AuthProvider';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
-import { Search, Droplet, Phone, MapPin, Calendar, PlusCircle, Edit, Trash2, Loader2, Repeat } from 'lucide-react';
+import { Search, Droplet, Phone, MapPin, Calendar, PlusCircle, Edit, Trash2, Loader2, Repeat, Copy } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { Button } from './ui/button';
 import { format } from 'date-fns';
@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { sendTelegramMessage } from '@/services/telegram';
 
 export default function BloodDonorList({ isReadOnly = false, adminId }: { isReadOnly?: boolean; adminId?: string }) {
   const { user } = useAuth();
@@ -92,6 +93,27 @@ export default function BloodDonorList({ isReadOnly = false, adminId }: { isRead
     }
   }
 
+  const handleCopyAndNotify = async (donor: BloodDonor) => {
+    navigator.clipboard.writeText(donor.phone);
+
+    const message = `*🩸 রক্তদানের জন্য যোগাযোগ 🩸*\n\nএকজন অ্যাডমিন এইমাত্র একজন রক্তদাতার তথ্য কপি করেছেন। প্রয়োজনে যোগাযোগের জন্য নিচে বিস্তারিত দেওয়া হলো:\n\n*👤 নাম:* ${donor.name}\n*🩸 রক্তের গ্রুপ:* ${donor.bloodGroup}\n*📞 ফোন:* \`${donor.phone}\`\n*🏠 ঠিকানা:* ${donor.address}\n\n*📅 শেষ রক্তদান:* ${format(donor.lastDonationDate.toDate(), 'PP')}\n*🔄 মোট রক্তদান:* ${donor.totalDonations ?? 0} বার`;
+
+    try {
+        await sendTelegramMessage(message);
+        toast({
+          title: "তথ্য কপি করা হয়েছে",
+          description: "রক্তদাতার ফোন নম্বর কপি করা হয়েছে এবং বিস্তারিত তথ্য আপনার টেলিগ্রাম বটে পাঠানো হয়েছে।",
+        });
+    } catch (error) {
+        console.error("Failed to send telegram message:", error);
+        toast({
+          title: "কপি হয়েছে, কিন্তু...",
+          description: "ফোন নম্বর কপি হয়েছে, কিন্তু টেলিগ্রামে বার্তা পাঠাতে সমস্যা হয়েছে।",
+          variant: "destructive"
+        });
+    }
+  };
+
   return (
     <Card className="shadow-lg">
       <CardHeader>
@@ -149,7 +171,26 @@ export default function BloodDonorList({ isReadOnly = false, adminId }: { isRead
                 </div>
                 <div className="mt-2 space-y-1 text-sm text-muted-foreground">
                     <p className="flex items-center gap-2 font-semibold text-destructive"><Droplet className="h-4 w-4" /> {donor.bloodGroup}</p>
-                    <p className="flex items-center gap-2"><Phone className="h-4 w-4" /> {donor.phone}</p>
+                     <div className="flex items-center justify-between gap-1">
+                        <p className="flex items-center gap-2 truncate">
+                            <Phone className="h-4 w-4 flex-shrink-0" />
+                            <span className="truncate">{donor.phone}</span>
+                        </p>
+                        {!isReadOnly && (
+                            <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-7 w-7 flex-shrink-0" 
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleCopyAndNotify(donor);
+                                }}
+                                title="Copy phone and send details to bot"
+                            >
+                                <Copy className="h-4 w-4" />
+                            </Button>
+                        )}
+                    </div>
                     <p className="flex items-center gap-2"><MapPin className="h-4 w-4" /> {donor.address}</p>
                     <p className="flex items-center gap-2"><Calendar className="h-4 w-4" /> শেষ রক্তদান: {format(donor.lastDonationDate.toDate(), 'PP')}</p>
                     <p className="flex items-center gap-2"><Repeat className="h-4 w-4" /> মোট রক্তদান: {donor.totalDonations ?? 0}</p>
