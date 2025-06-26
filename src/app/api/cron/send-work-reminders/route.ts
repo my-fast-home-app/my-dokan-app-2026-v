@@ -2,12 +2,11 @@ import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { sendTelegramMessage } from '@/services/telegram';
 import type { Work, Customer } from '@/lib/types';
-import { workStatuses } from '@/lib/types';
 import admin from 'firebase-admin';
 
 export async function GET() {
     try {
-        const pendingStatuses = workStatuses.filter(s => s !== 'কাজ সম্পন্ন করা হয়েছে');
+        const pendingStatuses = ['কাজ জমা দেয়া হয়েছে', 'কাজ শুরু করা হয়েছে'];
 
         const worksSnapshot = await adminDb.collectionGroup('works')
             .where('status', 'in', pendingStatuses)
@@ -72,20 +71,32 @@ export async function GET() {
         return NextResponse.json({ message: `Reminder sent successfully.` });
 
     } catch (error: any) {
-        console.error('Error sending work reminders:', error);
-        
-        if (error.message && error.message.includes('requires an index')) {
-             const friendlyMessage = `A Firestore index is required for this feature. Please create it here: ${error.message.substring(error.message.indexOf('https://'))}`;
-             console.error(friendlyMessage);
-             // Attempt to send this config error to Telegram
-             try {
-                await sendTelegramMessage(`🚨 *গুরুত্বপূর্ণ নোটিশ* 🚨\n\nকাজের রিমাইন্ডার ফিচারটি কাজ করছে না। Firestore ডাটাবেসে একটি ইনডেক্স যোগ করতে হবে। অনুগ্রহ করে আপনার অ্যাপের সার্ভার লগ চেক করুন।`);
-             } catch (e) {
-                console.error("Failed to send Telegram alert about missing index.", e)
-             }
-             return NextResponse.json({ error: 'Failed to send reminders due to missing Firestore index.', details: friendlyMessage }, { status: 500 });
+        // Log the full error to the server console for debugging.
+        console.error('CRON JOB FAILED: Error sending work reminders:', error);
+
+        // Check if this is a missing index error. The gRPC code for FAILED_PRECONDITION is 9.
+        if (error.code === 9 || (error.message && (error.message.includes('requires an index') || error.message.includes('FAILED_PRECONDITION')))) {
+            const indexCreationDetails = "This operation requires a Firestore index. The full error message, including a link to create the index automatically, can be found in your server's logs. Please check your hosting provider's logging section for an error message starting with 'CRON JOB FAILED'. The link in the log will create the index for you in one click.";
+            const userFriendlyError = "ডাটাবেসের একটি ইনডেক্স প্রয়োজন। এই ফিচারটি কাজ করার জন্য আপনার সার্ভার লগ চেক করে ইনডেক্সটি তৈরি করুন।";
+            
+            // Attempt to send a notification to Telegram.
+            try {
+                await sendTelegramMessage(`🚨 *গুরুত্বপূর্ণ নোটিশ* 🚨\n\nকাজের রিমাইন্ডার ফিচারটি কাজ করছে না কারণ Firestore ডাটাবেসে একটি ইনডেক্স যোগ করতে হবে। সমস্যা সমাধানের জন্য অনুগ্রহ করে আপনার অ্যাপের সার্ভার লগ চেক করুন।`);
+            } catch (e) {
+                console.error("Failed to send Telegram alert about missing index.", e);
+            }
+            
+            // Return a clear error message to the user.
+            return NextResponse.json({ 
+                error: userFriendlyError,
+                details: indexCreationDetails
+            }, { status: 500 });
         }
 
-        return NextResponse.json({ error: 'Failed to send reminders.', details: error.message }, { status: 500 });
+        // For any other errors, return a generic message.
+        return NextResponse.json({ 
+            error: 'Failed to send reminders.', 
+            details: error.message 
+        }, { status: 500 });
     }
 }
