@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { collection, query, onSnapshot, where, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { Customer, Payment } from '@/lib/types';
+import type { Customer, Payment, Work } from '@/lib/types';
 import { useAuth } from './AuthProvider';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Skeleton } from './ui/skeleton';
@@ -21,6 +21,7 @@ export default function Dashboard() {
   const { toast } = useToast();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [last30DaysPaid, setLast30DaysPaid] = useState(0);
+  const [last7DaysWorks, setLast7DaysWorks] = useState(0);
   const [loading, setLoading] = useState(true);
   const [isTestingReminders, setIsTestingReminders] = useState(false);
 
@@ -39,8 +40,14 @@ export default function Dashboard() {
 
       if (customersData.length > 0) {
         const paymentPromises = customersData.map(c => getDocs(collection(db, 'customers', c.id, 'payments')));
-        const paymentSnapshotsByCustomer = await Promise.all(paymentPromises);
+        const workPromises = customersData.map(c => getDocs(collection(db, 'customers', c.id, 'works')));
+        
+        const [paymentSnapshotsByCustomer, workSnapshotsByCustomer] = await Promise.all([
+            Promise.all(paymentPromises),
+            Promise.all(workPromises)
+        ]);
 
+        // Payments calculation
         const allPayments: Payment[] = [];
         paymentSnapshotsByCustomer.forEach(paymentSnapshot => {
             paymentSnapshot.forEach(paymentDoc => {
@@ -56,8 +63,22 @@ export default function Dashboard() {
             .reduce((sum, payment) => sum + payment.amount, 0);
 
         setLast30DaysPaid(last30DaysSum);
+
+        // New works calculation
+        const allWorks: Work[] = [];
+        workSnapshotsByCustomer.forEach(workSnapshot => {
+            workSnapshot.forEach(workDoc => {
+                allWorks.push({ id: workDoc.id, ...workDoc.data() } as Work);
+            });
+        });
+        const sevenDaysAgo = new Date();
+        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+        const last7DaysCount = allWorks.filter(work => work.date.toDate() >= sevenDaysAgo).length;
+        setLast7DaysWorks(last7DaysCount);
+
       } else {
         setLast30DaysPaid(0);
+        setLast7DaysWorks(0);
       }
 
       setLoading(false);
@@ -172,6 +193,15 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent>
              {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold text-green-600">{formatCurrency(last30DaysPaid)}</div>}
+          </CardContent>
+        </Card>
+        <Card className="shadow-md">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">গত ৭ দিনে নতুন কাজ</CardTitle>
+            <Briefcase className="h-6 w-6 text-muted-foreground"/>
+          </CardHeader>
+          <CardContent>
+             {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold">{last7DaysWorks}</div>}
           </CardContent>
         </Card>
       </div>
