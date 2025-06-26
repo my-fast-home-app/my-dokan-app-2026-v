@@ -1,9 +1,9 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { collection, query, onSnapshot, where } from 'firebase/firestore';
+import { collection, query, onSnapshot, where, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { Customer } from '@/lib/types';
+import type { Customer, Payment } from '@/lib/types';
 import { useAuth } from './AuthProvider';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Skeleton } from './ui/skeleton';
@@ -11,7 +11,7 @@ import { formatCurrency } from '@/lib/utils';
 import Image from 'next/image';
 import { Button } from './ui/button';
 import { useRouter } from 'next/navigation';
-import { Users, BellRing, UserPlus, IndianRupee, Briefcase, LineChart, Send, Loader2 } from 'lucide-react';
+import { Users, BellRing, UserPlus, IndianRupee, Briefcase, LineChart, Send, Loader2, TrendingUp } from 'lucide-react';
 import CustomerForm from './CustomerForm';
 import { useToast } from '@/hooks/use-toast';
 
@@ -20,19 +20,46 @@ export default function Dashboard() {
   const router = useRouter();
   const { toast } = useToast();
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [last30DaysPaid, setLast30DaysPaid] = useState(0);
   const [loading, setLoading] = useState(true);
   const [isTestingReminders, setIsTestingReminders] = useState(false);
 
   useEffect(() => {
     if (!user) return;
+
     setLoading(true);
     const q = query(collection(db, 'customers'), where('userId', '==', user.uid));
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+    
+    const unsubscribe = onSnapshot(q, async (querySnapshot) => {
       const customersData: Customer[] = [];
       querySnapshot.forEach((doc) => {
         customersData.push({ id: doc.id, ...doc.data() } as Customer);
       });
       setCustomers(customersData);
+
+      if (customersData.length > 0) {
+        const paymentPromises = customersData.map(c => getDocs(collection(db, 'customers', c.id, 'payments')));
+        const paymentSnapshotsByCustomer = await Promise.all(paymentPromises);
+
+        const allPayments: Payment[] = [];
+        paymentSnapshotsByCustomer.forEach(paymentSnapshot => {
+            paymentSnapshot.forEach(paymentDoc => {
+                allPayments.push({ id: paymentDoc.id, ...paymentDoc.data() } as Payment);
+            });
+        });
+        
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+        
+        const last30DaysSum = allPayments
+            .filter(payment => payment.date.toDate() >= thirtyDaysAgo)
+            .reduce((sum, payment) => sum + payment.amount, 0);
+
+        setLast30DaysPaid(last30DaysSum);
+      } else {
+        setLast30DaysPaid(0);
+      }
+
       setLoading(false);
     });
 
@@ -87,10 +114,10 @@ export default function Dashboard() {
   return (
     <div className="space-y-8">
       {/* Stat Cards */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card className="shadow-md">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Customers</CardTitle>
+            <CardTitle className="text-sm font-medium">মোট গ্রাহক</CardTitle>
             <Image
               src="https://cdn-icons-gif.freepik.com/10051/10051272.gif"
               alt="Total Customers"
@@ -106,7 +133,7 @@ export default function Dashboard() {
         </Card>
         <Card className="shadow-md">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Billed</CardTitle>
+            <CardTitle className="text-sm font-medium">মোট বিল</CardTitle>
             <Image
               src="https://cdn-icons-png.freepik.com/512/18096/18096271.png"
               alt="Total Billed"
@@ -118,6 +145,33 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent>
             {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold">{formatCurrency(stats.totalBilled)}</div>}
+          </CardContent>
+        </Card>
+        <Card className="shadow-md">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">মোট জমা</CardTitle>
+            <Image src="https://cdn-icons-png.freepik.com/512/4272/4272841.png" alt="Total Paid" width={24} height={24} unoptimized className="h-6 w-6"/>
+          </CardHeader>
+          <CardContent>
+             {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold text-green-600">{formatCurrency(stats.totalPaid)}</div>}
+          </CardContent>
+        </Card>
+        <Card className="shadow-md">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">মোট বকেয়া</CardTitle>
+            <Image src="https://cdn-icons-png.freepik.com/512/7325/7325341.png" alt="Total Due" width={24} height={24} unoptimized className="h-6 w-6"/>
+          </CardHeader>
+          <CardContent>
+             {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold text-destructive">{formatCurrency(stats.totalDue)}</div>}
+          </CardContent>
+        </Card>
+        <Card className="shadow-md">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">গত ৩০ দিনে জমা</CardTitle>
+            <TrendingUp className="h-6 w-6 text-muted-foreground"/>
+          </CardHeader>
+          <CardContent>
+             {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold text-green-600">{formatCurrency(last30DaysPaid)}</div>}
           </CardContent>
         </Card>
       </div>
