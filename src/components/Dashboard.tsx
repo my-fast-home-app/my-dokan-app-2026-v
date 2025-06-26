@@ -77,11 +77,11 @@ export default function Dashboard() {
   };
 
   const shortcuts = [
-    { name: 'All Customers', icon: Users, path: '/admin/customers' },
-    { name: 'Send Notifications', icon: BellRing, path: '/admin/notifications' },
-    { name: 'Work History', icon: Briefcase, path: '/admin/works' },
-    { name: 'Payment History', icon: IndianRupee, path: '/admin/payments' },
-    { name: 'Monthly Report', icon: LineChart, path: '/admin/monthly-report' },
+    { name: 'সকল গ্রাহক', icon: Users, path: '/admin/customers' },
+    { name: 'নোটিফিকেশন পাঠান', icon: BellRing, path: '/admin/notifications' },
+    { name: 'কাজের তালিকা', icon: Briefcase, path: '/admin/works' },
+    { name: 'পেমেন্টের তালিকা', icon: IndianRupee, path: '/admin/payments' },
+    { name: 'মাসিক রিপোর্ট', icon: LineChart, path: '/admin/monthly-report' },
   ];
 
   return (
@@ -177,7 +177,7 @@ export default function Dashboard() {
               className="h-24 flex-col gap-2"
             >
               <UserPlus className="h-8 w-8 text-primary" />
-              <span>Add New Customer</span>
+              <span>নতুন গ্রাহক যোগ</span>
             </Button>
           </CustomerForm>
            <Button

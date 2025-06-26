@@ -47,12 +47,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   const menuItems = [
-    { name: 'Dashboard', icon: LayoutDashboard, path: '/admin', exact: true },
-    { name: 'Send Notifications', icon: BellRing, path: '/admin/notifications' },
-    { name: 'All Customers', icon: Users, path: '/admin/customers' },
-    { name: 'Work History', icon: Briefcase, path: '/admin/works' },
-    { name: 'Payment History', icon: IndianRupee, path: '/admin/payments' },
-    { name: 'Monthly Report', icon: LineChart, path: '/admin/monthly-report' },
+    { name: 'ড্যাশবোর্ড', icon: LayoutDashboard, path: '/admin', exact: true },
+    { name: 'নোটিফিকেশন পাঠান', icon: BellRing, path: '/admin/notifications' },
+    { name: 'সকল গ্রাহক', icon: Users, path: '/admin/customers' },
+    { name: 'কাজের তালিকা', icon: Briefcase, path: '/admin/works' },
+    { name: 'পেমেন্টের তালিকা', icon: IndianRupee, path: '/admin/payments' },
+    { name: 'মাসিক রিপোর্ট', icon: LineChart, path: '/admin/monthly-report' },
     { name: 'রক্তদাতার তালিকা', icon: Droplet, path: '/admin/blood-donors' },
   ];
 
@@ -80,9 +80,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             ))}
             <SidebarMenuItem>
               <CustomerForm>
-                <SidebarMenuButton tooltip="Add New Customer">
+                <SidebarMenuButton tooltip="নতুন গ্রাহক যোগ">
                   <UserPlus />
-                  <span>Add New Customer</span>
+                  <span>নতুন গ্রাহক যোগ</span>
                 </SidebarMenuButton>
               </CustomerForm>
             </SidebarMenuItem>
