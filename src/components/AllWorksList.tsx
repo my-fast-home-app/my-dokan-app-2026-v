@@ -118,7 +118,7 @@ export default function AllWorksList() {
     const completed = works
       .filter(w => w.status === 'কাজ সম্পন্ন করা হয়েছে')
       .sort((a, b) => b.date.toDate().getTime() - a.date.toDate().getTime());
-    return { pendingWorks, completedWorks };
+    return { pendingWorks: pending, completedWorks: completed };
   }, [works]);
   
   const handleStatusChange = async (workId: string, customerId: string, newStatus: WorkStatus) => {
