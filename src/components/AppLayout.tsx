@@ -13,7 +13,7 @@ import {
   SidebarFooter,
 } from '@/components/ui/sidebar';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, LogOut, UserPlus, Users, BellRing, Briefcase, Banknote, LineChart, Droplet } from 'lucide-react';
+import { LayoutDashboard, LogOut, UserPlus, Users, BellRing, Briefcase, Banknote, LineChart, Droplet, Wallet } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -53,6 +53,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     { name: 'কাজের তালিকা', icon: Briefcase, path: '/admin/works' },
     { name: 'পেমেন্টের তালিকা', icon: Banknote, path: '/admin/payments' },
     { name: 'মাসিক রিপোর্ট', icon: LineChart, path: '/admin/monthly-report' },
+    { name: 'ব্যক্তিগত হিসাব', icon: Wallet, path: '/admin/personal-accounts' },
     { name: 'রক্তদাতার তালিকা', icon: Droplet, path: '/admin/blood-donors' },
   ];
 

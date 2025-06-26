@@ -55,3 +55,12 @@ export interface AppNotification {
   timestamp: Timestamp;
   read: boolean;
 }
+
+export interface PersonalTransaction {
+  id: string;
+  userId: string;
+  type: 'income' | 'expense';
+  description: string;
+  amount: number;
+  date: Timestamp;
+}
