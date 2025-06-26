@@ -6,32 +6,17 @@ import { db } from '@/lib/firebase';
 import { type Work, type WorkStatus, type Payment, workStatuses } from '@/lib/types';
 import { useAuth } from './AuthProvider';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Skeleton } from './ui/skeleton';
 import { formatCurrency } from '@/lib/utils';
 import { format } from 'date-fns';
 import { useRouter } from 'next/navigation';
-import { Badge } from './ui/badge';
-import { Wallet, CreditCard } from 'lucide-react';
+import { Wallet, CreditCard, User, Briefcase, Calendar, Tag } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { useToast } from '@/hooks/use-toast';
 
 interface EnrichedWork extends Work {
   customerName?: string;
 }
-
-const getStatusVariant = (status: WorkStatus): 'default' | 'secondary' | 'accent' | 'destructive' => {
-    switch (status) {
-        case 'কাজ শুরু করা হয়েছে':
-            return 'secondary';
-        case 'কাজ জমা দেয়া হয়েছে':
-            return 'default';
-        case 'কাজ সম্পন্ন করা হয়েছে':
-            return 'accent';
-        default:
-            return 'secondary';
-    }
-};
 
 export default function AllWorksList() {
   const { user } = useAuth();
@@ -164,9 +149,9 @@ export default function AllWorksList() {
             </div>
         </CardHeader>
         <CardContent>
-           <div className="space-y-2">
-             {Array.from({ length: 10 }).map((_, i) => (
-                <Skeleton key={i} className="h-10 w-full" />
+           <div className="space-y-4">
+             {Array.from({ length: 5 }).map((_, i) => (
+                <Skeleton key={i} className="h-24 w-full" />
              ))}
            </div>
         </CardContent>
@@ -198,43 +183,39 @@ export default function AllWorksList() {
         </div>
       </CardHeader>
       <CardContent>
-        <Table>
-            <TableHeader>
-                <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead>Work Title</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead>Status</TableHead>
-                </TableRow>
-            </TableHeader>
-            <TableBody>
-                {works.map(work => (
-                    <TableRow key={work.id} className="cursor-pointer" onClick={() => router.push(`/admin/customers/${work.customerId}`)}>
-                        <TableCell>{format(work.date.toDate(), 'PP')}</TableCell>
-                        <TableCell className="font-medium">{work.customerName}</TableCell>
-                        <TableCell>{work.title}</TableCell>
-                        <TableCell className="text-right font-medium">{formatCurrency(work.amount)}</TableCell>
-                        <TableCell onClick={(e) => e.stopPropagation()}>
-                           {work.status ? (() => {
+        <div className="space-y-4">
+            {works.map(work => (
+                <Card key={work.id} className="p-4 hover:shadow-md transition-shadow">
+                    <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-4">
+                        <div className="flex-1 cursor-pointer" onClick={() => router.push(`/admin/customers/${work.customerId}`)}>
+                            <p className="font-bold text-lg flex items-center gap-2"><Briefcase className="h-5 w-5 text-primary"/> {work.title}</p>
+                            <div className="text-sm text-muted-foreground space-y-1 mt-2 pl-7">
+                                <p className="flex items-center gap-2"><User className="h-4 w-4"/> {work.customerName}</p>
+                                <p className="flex items-center gap-2"><Calendar className="h-4 w-4"/> {format(work.date.toDate(), 'PP')}</p>
+                            </div>
+                        </div>
+                        <div className="flex flex-col items-start sm:items-end gap-3 w-full sm:w-auto">
+                            <p className="font-semibold text-xl">{formatCurrency(work.amount)}</p>
+                            {work.status ? (() => {
                                 const currentIndex = workStatuses.indexOf(work.status);
                                 const isLastStatus = currentIndex === workStatuses.length - 1;
 
                                 return (
-                                  <Select
+                                <div className="flex items-center gap-2">
+                                <Tag className="h-4 w-4 text-muted-foreground" />
+                                <Select
                                     value={work.status}
                                     onValueChange={(newStatus: WorkStatus) => {
                                         handleStatusChange(work.id, work.customerId, newStatus);
                                     }}
                                     disabled={isLastStatus}
-                                  >
-                                    <SelectTrigger className="w-[200px]">
-                                      <SelectValue placeholder="Set Status" />
+                                >
+                                    <SelectTrigger className="w-full sm:w-[200px]">
+                                    <SelectValue placeholder="Set Status" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {workStatuses.map(status => {
                                             const optionIndex = workStatuses.indexOf(status);
-                                            // Disable options that are not the current status or the next sequential status.
                                             const isDisabled = optionIndex !== currentIndex && optionIndex !== currentIndex + 1;
                                             
                                             return (
@@ -244,21 +225,21 @@ export default function AllWorksList() {
                                             );
                                         })}
                                     </SelectContent>
-                                  </Select>
+                                </Select>
+                                </div>
                                 );
-                           })() : <span className="text-muted-foreground">N/A</span>}
-                        </TableCell>
-                    </TableRow>
-                ))}
-                {works.length === 0 && (
-                    <TableRow>
-                        <TableCell colSpan={5} className="text-center text-muted-foreground py-10">
-                            No work history found.
-                        </TableCell>
-                    </TableRow>
-                )}
-            </TableBody>
-        </Table>
+                            })() : <span className="text-muted-foreground">Status not set</span>}
+                        </div>
+                    </div>
+                </Card>
+            ))}
+            {works.length === 0 && (
+                <div className="col-span-full text-center py-10">
+                    <Briefcase className="mx-auto h-12 w-12 text-gray-300"/>
+                    <p className="mt-4 text-muted-foreground">No work history found.</p>
+                </div>
+            )}
+        </div>
       </CardContent>
     </Card>
   );
