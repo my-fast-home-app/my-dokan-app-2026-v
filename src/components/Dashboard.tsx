@@ -87,7 +87,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-8">
       {/* Stat Cards */}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2">
         <Card className="shadow-md">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Customers</CardTitle>
@@ -118,38 +118,6 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent>
             {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold">{formatCurrency(stats.totalBilled)}</div>}
-          </CardContent>
-        </Card>
-         <Card className="shadow-md">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Paid</CardTitle>
-            <Image
-              src="https://cdn-icons-png.freepik.com/512/4272/4272841.png"
-              alt="Total Paid"
-              width={24}
-              height={24}
-              unoptimized
-              className="h-6 w-6"
-            />
-          </CardHeader>
-          <CardContent>
-            {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold text-green-600">{formatCurrency(stats.totalPaid)}</div>}
-          </CardContent>
-        </Card>
-        <Card className="shadow-md">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Due</CardTitle>
-            <Image
-              src="https://cdn-icons-png.freepik.com/512/7325/7325341.png"
-              alt="Total Due"
-              width={24}
-              height={24}
-              unoptimized
-              className="h-6 w-6"
-            />
-          </CardHeader>
-          <CardContent>
-            {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold text-destructive">{formatCurrency(stats.totalDue)}</div>}
           </CardContent>
         </Card>
       </div>
