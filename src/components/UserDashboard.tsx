@@ -170,10 +170,10 @@ export default function UserDashboard() {
   const handleSignOut = async () => {
     if (auth) {
       if (customer) {
-        const message = `👋 User Logout Alert 👋\n\nA user, ${customer.name}, has logged out.`;
+        const message = `*👋 গ্রাহক লগআউট*\n\n*👤 নাম:* ${customer.name}\n*📞 ফোন:* \`+88${customer.phone}\`\n\nএই গ্রাহক এইমাত্র সিস্টেম থেকে লগআউট করেছেন।`;
         await sendTelegramMessage(message);
       } else if (user) {
-        await sendTelegramMessage(`👋 User Logout Alert 👋\n\nA user with email ${user.email} has logged out.`);
+        await sendTelegramMessage(`*👋 গ্রাহক লগআউট*\n\nএকজন গ্রাহক (\`${user.email}\`) এইমাত্র সিস্টেম থেকে লগআউট করেছেন।`);
       }
       await signOut(auth);
     }
@@ -188,7 +188,7 @@ export default function UserDashboard() {
     try {
       await updatePassword(user, values.newPassword);
       toast({ title: 'Success', description: 'Your password has been updated.' });
-      const message = `🔑 Password Changed 🔑\n\nUser: ${customer.name} has just changed their password.`;
+      const message = `*🔑 পাসওয়ার্ড পরিবর্তন*\n\n*👤 নাম:* ${customer.name}\n*📞 ফোন:* \`+88${customer.phone}\`\n\nএই গ্রাহক এইমাত্র তার পাসওয়ার্ড পরিবর্তন করেছেন।`;
       await sendTelegramMessage(message);
       passwordForm.reset();
       setIsPasswordDialogOpen(false);

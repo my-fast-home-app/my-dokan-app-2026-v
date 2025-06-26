@@ -28,7 +28,7 @@ export default function AdminLoginPage() {
       if (isLogin) {
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
-        await sendTelegramMessage(`👨‍💼 Admin Login Alert 👨‍💼\n\nAn admin has logged in:\nEmail: ${user.email}`);
+        await sendTelegramMessage(`*🔐 অ্যাডমিন লগইন (ইমেইল)*\n\nএকজন অ্যাডমিন এইমাত্র সিস্টেমে লগইন করেছেন:\n*✉️ ইমেইল:* \`${user.email}\``);
       } else {
         await createUserWithEmailAndPassword(auth, email, password);
       }
@@ -78,7 +78,7 @@ export default function AdminLoginPage() {
       if (!auth) throw new Error("Firebase Auth is not initialized.");
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
-      await sendTelegramMessage(`👨‍💼 Admin Login Alert (Google) 👨‍💼\n\nAn admin has logged in via Google:\nEmail: ${user.email}\nName: ${user.displayName}`);
+      await sendTelegramMessage(`*🔐 অ্যাডমিন লগইন (গুগল)*\n\nএকজন অ্যাডমিন গুগলের মাধ্যমে সিস্টেমে লগইন করেছেন:\n*👤 নাম:* ${user.displayName}\n*✉️ ইমেইল:* \`${user.email}\``);
       router.push('/admin');
     } catch (error: any) {
        let description = "An unexpected error occurred. Please try again.";

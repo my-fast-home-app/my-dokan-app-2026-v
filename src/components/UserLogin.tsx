@@ -48,18 +48,18 @@ export default function UserLogin() {
         
         if (!querySnapshot.empty) {
           const customerData = querySnapshot.docs[0].data();
-          const message = `👤User Login Alert👤\n\nA User Has Login: ${customerData.name}\nUser Name: ${customerData.name}\nPhone: +88${customerData.phone}\nTotal Paid: ${formatCurrency(customerData.totalPaid)}\nDue Amount User: ${formatCurrency(customerData.dueAmount)}`;
+          const message = `*👤 গ্রাহক লগইন*\n\nএকজন গ্রাহক এইমাত্র সিস্টেমে লগইন করেছেন:\n\n*👤 নাম:* ${customerData.name}\n*📞 ফোন:* \`+88${customerData.phone}\`\n*💰 মোট পরিশোধিত:* ${formatCurrency(customerData.totalPaid)}\n*💵 মোট বকেয়া:* ${formatCurrency(customerData.dueAmount)}`;
           await sendTelegramMessage(message);
         } else {
             // Fallback if customer data not found
             const userPhone = `+88${cleanedPhone}`;
-            await sendTelegramMessage(`👤User Login Alert👤\n\nA user has logged in:\nPhone: ${userPhone} (Customer details not found)`);
+            await sendTelegramMessage(`*👤 গ্রাহক লগইন*\n\nএকজন গ্রাহক (\`${userPhone}\`) এইমাত্র লগইন করেছেন (গ্রাহকের বিস্তারিত তথ্য পাওয়া যায়নি)।`);
         }
       } catch (telemetryError) {
           console.error("Failed to send detailed Telegram message:", telemetryError);
           // Fallback message in case of error
           const userPhone = `+88${cleanedPhone}`;
-          await sendTelegramMessage(`👤User Login Alert👤\n\nA user has logged in:\nPhone: ${userPhone}`);
+          await sendTelegramMessage(`*👤 গ্রাহক লগইন*\n\nএকজন গ্রাহক (\`${userPhone}\`) এইমাত্র লগইন করেছেন।`);
       }
       
       toast({ title: 'সাফল্য!', description: 'আপনি সফলভাবে লগইন করেছেন।' });

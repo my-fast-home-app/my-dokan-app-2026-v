@@ -82,7 +82,7 @@ export async function GET(request: Request) {
                         dueAmount: newDueAmount,
                     });
 
-                    const message = `💳 bKash Payment Received 💳\nCustomer: ${currentData.name}\nAmount: ${formatCurrency(amount)}\nTrxID: ${executeData.trxID}\nNew Due: ${formatCurrency(newDueAmount)}\nTotal Due: ${formatCurrency(newDueAmount)}\nTotal Paid: ${formatCurrency(newTotalPaid)}`;
+                    const message = `*💳 বিকাশ পেমেন্ট সফল*\n\n*👤 গ্রাহক:* ${currentData.name}\n*📞 ফোন:* \`+88${currentData.phone}\`\n\n*💰 জমার পরিমাণ:* ${formatCurrency(amount)}\n*📄 ট্রানজেকশন আইডি:* \`${executeData.trxID}\`\n\n*📊 নতুন হিসাব:*\n*💵 মোট বকেয়া:* ${formatCurrency(newDueAmount)}\n*💰 মোট পরিশোধিত:* ${formatCurrency(newTotalPaid)}`;
                     await sendTelegramMessage(message);
                 });
                 

@@ -4,12 +4,12 @@ import { sendTelegramMessage } from '@/services/telegram';
 import type { Work, Customer } from '@/lib/types';
 import admin from 'firebase-admin';
 
-export async function GET() {
+export async function GET(request: Request) {
     try {
         const customersSnapshot = await adminDb.collection('customers').get();
 
         if (customersSnapshot.empty) {
-            await sendTelegramMessage('✅ কাজের রিমাইন্ডার চেক সম্পন্ন। কোনো গ্রাহক নেই।');
+            await sendTelegramMessage('✅ *কাজের রিমাইন্ডার চেক সম্পন্ন!*\n\nসিস্টেমে কোনো গ্রাহক খুঁজে পাওয়া যায়নি।');
             return NextResponse.json({ message: 'No customers found.' });
         }
 
@@ -17,8 +17,6 @@ export async function GET() {
         const allPendingWorks: Work[] = [];
         const customerMap = new Map<string, Customer>();
 
-        // Iterate through each customer to find pending works.
-        // This avoids a collection group query that requires a manual index.
         for (const customerDoc of customersSnapshot.docs) {
             const customer = { id: customerDoc.id, ...customerDoc.data() } as Customer;
             customerMap.set(customer.id, customer);
@@ -32,8 +30,7 @@ export async function GET() {
         }
 
         if (allPendingWorks.length === 0) {
-            // Still send a success message to the global chat to confirm cron is working
-            await sendTelegramMessage('✅ কাজের রিমাইন্ডার চেক সম্পন্ন। কোনো কাজ বাকি নেই।');
+            await sendTelegramMessage('✅ *কাজের রিমাইন্ডার চেক সম্পন্ন!*\n\nএই মুহূর্তে কোনো কাজ বাকি নেই। সবকিছু আপ-টু-ডেট আছে।');
             return NextResponse.json({ message: 'No pending work found.' });
         }
         
@@ -44,7 +41,7 @@ export async function GET() {
                 if (!worksByAdmin[work.userId]) {
                     worksByAdmin[work.userId] = [];
                 }
-                const workEntry = `*গ্রাহক: ${customer.name}*\n  - কাজ: ${work.title} (স্ট্যাটাস: ${work.status})`;
+                const workEntry = `*👤 গ্রাহক:* ${customer.name}\n*💼 কাজ:* ${work.title}\n*📊 স্ট্যাটাস:* ${work.status}`;
                 worksByAdmin[work.userId].push(workEntry);
             }
         }
@@ -53,7 +50,7 @@ export async function GET() {
 
         if (allWorkEntries.length > 0) {
             const workList = allWorkEntries.join('\n\n');
-            const message = `🕒 *কাজের অনুস্মারক* 🕒\n\nআপনার নিম্নলিখিত কাজগুলো এখনো সম্পন্ন হয়নি:\n\n${workList}\n\nঅনুগ্রহ করে কাজগুলো যত দ্রুত সম্ভব সম্পন্ন করুন।`;
+            const message = `🔔 *পেন্ডিং কাজের রিমাইন্ডার* 🔔\n\nনিম্নলিখিত কাজগুলো এখনো সম্পন্ন হয়নি। অনুগ্রহ করে দ্রুত শেষ করুন:\n\n${workList}\n\nধন্যবাদ!`;
             await sendTelegramMessage(message);
         }
 
@@ -61,6 +58,13 @@ export async function GET() {
 
     } catch (error: any) {
         console.error('CRON JOB FAILED: Error sending work reminders:', error);
+        
+        const isIndexError = error.message?.includes('FAILED_PRECONDITION');
+        if (isIndexError) {
+             const detailedMessage = `🚨 *গুরুত্বপূর্ণ নোটিশ* 🚨\n\nকাজের রিমাইন্ডার ফিচারটি কাজ করছে না কারণ Firestore ডাটাবেসে একটি ইনডেক্স যোগ করতে হবে। সমস্যা সমাধানের জন্য অনুগ্রহ করে আপনার অ্যাপের সার্ভার লগ চেক করুন।\n\nলগে আপনি একটি লিঙ্ক পাবেন যা দিয়ে ইনডেক্সটি স্বয়ংক্রিয়ভাবে তৈরি করা যাবে।`;
+             await sendTelegramMessage(detailedMessage);
+        }
+
         return NextResponse.json({ 
             error: 'Failed to send reminders.', 
             details: error.message 

@@ -49,7 +49,7 @@ export async function POST(request: Request) {
         await batch.commit();
 
         if (customerData) {
-            const message = `🗑️ Customer Deleted 🗑️\n\nAn admin has deleted a customer:\nName: ${customerData.name}\nPhone: +88${customerData.phone}\nTotal Due: ${formatCurrency(customerData.dueAmount)}\nTotal Paid: ${formatCurrency(customerData.totalPaid)}`;
+            const message = `*🗑️ গ্রাহক ডিলিট করা হয়েছে*\n\nএকজন অ্যাডমিন এইমাত্র একজন গ্রাহককে সিস্টেম থেকে মুছে দিয়েছেন:\n\n*👤 নাম:* ${customerData.name}\n*📞 ফোন:* \`+88${customerData.phone}\`\n*💵 মোট বকেয়া:* ${formatCurrency(customerData.dueAmount)}\n*💰 মোট পরিশোধিত:* ${formatCurrency(customerData.totalPaid)}`;
             await sendTelegramMessage(message);
         }
 

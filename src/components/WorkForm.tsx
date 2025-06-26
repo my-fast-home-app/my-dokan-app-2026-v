@@ -134,11 +134,11 @@ export default function WorkForm({ children, customer, work, onSuccess }: WorkFo
         toast({ title: 'Success', description: `Work entry ${work ? 'updated' : 'added'} successfully.` });
 
         if (isNewWork) {
-            const workMessage = `📝 নতুন কাজ যোগ করা হয়েছে 📝\nকাজ: ${values.title}\nগ্রাহক: ${customer.name}\nপরিমাণ: ${formatCurrency(values.amount)}\nস্ট্যাটাস: ${values.status}\nনতুন বকেয়া: ${formatCurrency(newDueAmount)}`;
+            const workMessage = `*📝 নতুন কাজের এন্ট্রি*\n\n*👤 গ্রাহক:* ${customer.name}\n*📞 ফোন:* \`+88${customer.phone}\`\n\n*📋 কাজের বিবরণ:*\n*কাজ:* ${values.title}\n*পরিমাণ:* ${formatCurrency(values.amount)}\n*স্ট্যাটাস:* ${values.status}\n\n*💵 নতুন বকেয়া:* ${formatCurrency(newDueAmount)}`;
             await sendTelegramMessage(workMessage);
 
             if (initialPaymentAmount > 0) {
-                const paymentMessage = `💸 প্রাথমিক পেমেন্ট 💸\nকাজের জন্য: ${values.title}\nগ্রাহক: ${customer.name}\nপরিমাণ: ${formatCurrency(initialPaymentAmount)}\nনতুন বকেয়া: ${formatCurrency(newDueAmount)}`;
+                const paymentMessage = `*💸 প্রাথমিক পেমেন্ট*\n\n*👤 গ্রাহক:* ${customer.name}\n*📞 ফোন:* \`+88${customer.phone}\`\n*💼 কাজের জন্য:* ${values.title}\n\n*💰 জমার পরিমাণ:* ${formatCurrency(initialPaymentAmount)}\n*💵 নতুন বকেয়া:* ${formatCurrency(newDueAmount)}`;
                 await sendTelegramMessage(paymentMessage);
             }
         }

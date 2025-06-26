@@ -101,7 +101,7 @@ export default function PaymentForm({ children, customer, payment, onSuccess }: 
         toast({ title: 'Success', description: `Payment ${payment ? 'updated' : 'added'} successfully.` });
         
         // Send Telegram notification
-        const message = `💸 Payment Received (Manual) 💸\nCustomer: ${customer.name}\nAmount: ${formatCurrency(values.amount)}\nNew Due: ${formatCurrency(newDueAmount)}\nTotal Due: ${formatCurrency(newDueAmount)}\nTotal Paid: ${formatCurrency(newTotalPaid)}`;
+        const message = `*💸 ম্যানুয়াল পেমেন্ট গ্রহণ*\n\n*👤 গ্রাহক:* ${customer.name}\n*📞 ফোন:* \`+88${customer.phone}\`\n\n*💰 জমার পরিমাণ:* ${formatCurrency(values.amount)}\n\n*📊 নতুন হিসাব:*\n*💵 মোট বকেয়া:* ${formatCurrency(newDueAmount)}\n*💰 মোট পরিশোধিত:* ${formatCurrency(newTotalPaid)}`;
         await sendTelegramMessage(message);
 
         form.reset({ amount: 0, date: new Date(), note: '' });
