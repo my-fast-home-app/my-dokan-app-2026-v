@@ -57,9 +57,9 @@ export default function ShoppingListManager() {
   }, [user, toast]);
 
   const { pendingItems, purchasedItems } = useMemo(() => {
-    const pendingItems = items.filter(i => !i.isPurchased);
-    const purchasedItems = items.filter(i => i.isPurchased);
-    return { pendingItems, purchasedItems };
+    const pending = items.filter(i => !i.isPurchased);
+    const purchased = items.filter(i => i.isPurchased);
+    return { pendingItems: pending, purchasedItems: purchased };
   }, [items]);
 
   const handleAddItem = async (values: z.infer<typeof itemFormSchema>) => {
@@ -150,7 +150,7 @@ export default function ShoppingListManager() {
                 <h3 className="mb-2 font-semibold">যেগুলো কেনা হয়েছে</h3>
                  <div className="space-y-2">
                     {purchasedItems.map(item => (
-                        <div key={item.id} className="flex items-center gap-3 p-2 border rounded-md bg-accent/10 border-accent/20">
+                        <div key={item.id} className="flex items-center gap-3 p-2 border rounded-md bg-accent/20 border-accent/30">
                         <Checkbox id={`item-${item.id}`} checked={item.isPurchased} onCheckedChange={() => toggleItemStatus(item)} />
                         <label htmlFor={`item-${item.id}`} className="flex-1 text-sm font-medium leading-none text-muted-foreground line-through peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
                             {item.item}
