@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { sendTelegramMessage } from '@/services/telegram';
 
 export default function BloodDonorList({ isReadOnly = false, adminId }: { isReadOnly?: boolean; adminId?: string }) {
   const { user } = useAuth();
@@ -92,12 +93,25 @@ export default function BloodDonorList({ isReadOnly = false, adminId }: { isRead
     }
   }
 
-  const handleCopyPhone = (phone: string) => {
-    navigator.clipboard.writeText(phone);
-    toast({
-      title: "নম্বর কপি করা হয়েছে",
-      description: "রক্তদাতার ফোন নম্বর ক্লিপবোর্ডে কপি করা হয়েছে।",
-    });
+  const handleCopyAndNotify = async (donor: BloodDonor) => {
+    navigator.clipboard.writeText(donor.phone);
+
+    const message = `🩸 *রক্তদাতার তথ্য*\n\n*👤 নাম:* ${donor.name}\n*💉 রক্তের গ্রুপ:* ${donor.bloodGroup}\n*📞 ফোন:* \`${donor.phone}\`\n*🏠 ঠিকানা:* ${donor.address}\n*🗓️ শেষ রক্তদান:* ${format(donor.lastDonationDate.toDate(), 'PP')}`;
+    
+    try {
+      await sendTelegramMessage(message);
+      toast({
+        title: "তথ্য পাঠানো হয়েছে",
+        description: "নম্বর কপি করা হয়েছে এবং টেলিগ্রাম বটে তথ্য পাঠানো হয়েছে।",
+      });
+    } catch (error) {
+        console.error("Failed to send donor info to Telegram:", error);
+        toast({
+            title: "ত্রুটি",
+            description: "টেলিগ্রামে তথ্য পাঠাতে ব্যর্থ হয়েছে।",
+            variant: "destructive",
+        });
+    }
   };
 
   return (
@@ -169,9 +183,9 @@ export default function BloodDonorList({ isReadOnly = false, adminId }: { isRead
                                 className="h-7 w-7 flex-shrink-0" 
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    handleCopyPhone(donor.phone);
+                                    handleCopyAndNotify(donor);
                                 }}
-                                title="Copy phone number"
+                                title="Copy phone and send details to bot"
                             >
                                 <Copy className="h-4 w-4" />
                             </Button>
