@@ -29,6 +29,10 @@ export async function sendPushNotificationToAll(payload: NotificationPayload): P
             timestamp: admin.firestore.FieldValue.serverTimestamp(),
             read: false,
         };
+        
+        // Add to the central log of sent notifications
+        await adminDb.collection('sent_notifications').add(notificationData);
+
 
         let allTokens: string[] = [];
         customersSnapshot.forEach(doc => {
@@ -92,5 +96,20 @@ export async function sendPushNotificationToAll(payload: NotificationPayload): P
     } catch (error: any) {
         console.error('Error sending push notifications:', error);
         return { success: false, message: 'Failed to send notifications: ' + error.message };
+    }
+}
+
+
+export async function deleteSentNotification(notificationId: string): Promise<ActionResult> {
+    if (!notificationId) {
+        return { success: false, message: 'Notification ID is required.' };
+    }
+
+    try {
+        await adminDb.collection('sent_notifications').doc(notificationId).delete();
+        return { success: true, message: 'Notification deleted successfully.' };
+    } catch (error: any) {
+        console.error('Error deleting notification:', error);
+        return { success: false, message: 'Failed to delete notification: ' + error.message };
     }
 }
