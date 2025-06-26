@@ -11,7 +11,7 @@ import { formatCurrency } from '@/lib/utils';
 import Image from 'next/image';
 import { Button } from './ui/button';
 import { useRouter } from 'next/navigation';
-import { Users, BellRing, UserPlus, IndianRupee, Briefcase, LineChart, Send, Loader2, TrendingUp } from 'lucide-react';
+import { Users, BellRing, UserPlus, IndianRupee, Briefcase, LineChart, Send, Loader2 } from 'lucide-react';
 import CustomerForm from './CustomerForm';
 import { useToast } from '@/hooks/use-toast';
 
@@ -189,7 +189,14 @@ export default function Dashboard() {
         <Card className="shadow-md">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">গত ৩০ দিনে জমা</CardTitle>
-            <TrendingUp className="h-6 w-6 text-muted-foreground"/>
+            <Image
+              src="https://cdn-icons-png.freepik.com/512/6582/6582139.png"
+              alt="Last 30 days paid"
+              width={24}
+              height={24}
+              unoptimized
+              className="h-6 w-6"
+            />
           </CardHeader>
           <CardContent>
              {loading ? <Skeleton className="h-8 w-1/2"/> : <div className="text-2xl font-bold text-green-600">{formatCurrency(last30DaysPaid)}</div>}
