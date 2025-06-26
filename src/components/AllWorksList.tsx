@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { type Work, type WorkStatus, type Payment, workStatuses } from '@/lib/types';
@@ -36,7 +36,6 @@ export default function AllWorksList() {
     const fetchAllData = async () => {
       setLoading(true);
       try {
-        // 1. Fetch all customers for the user and create a map
         const customersRef = collection(db, 'customers');
         const customersQuery = query(customersRef, where('userId', '==', user.uid));
         const customerSnapshot = await getDocs(customersQuery);
@@ -52,7 +51,6 @@ export default function AllWorksList() {
             return;
         }
 
-        // 2. Fetch works and payments for each customer
         const workPromises = customerSnapshot.docs.map(customerDoc => 
             getDocs(collection(db, 'customers', customerDoc.id, 'works'))
         );
@@ -65,7 +63,6 @@ export default function AllWorksList() {
           Promise.all(paymentPromises)
         ]);
 
-        // Process Works
         const allWorks: EnrichedWork[] = [];
         workSnapshotsByCustomer.forEach(workSnapshot => {
             workSnapshot.forEach(workDoc => {
@@ -76,10 +73,9 @@ export default function AllWorksList() {
                 });
             });
         });
-        allWorks.sort((a, b) => b.date.toDate().getTime() - a.date.toDate().getTime());
+        
         setWorks(allWorks);
 
-        // Process Payments
         const allPayments: Payment[] = [];
         paymentSnapshotsByCustomer.forEach(paymentSnapshot => {
             paymentSnapshot.forEach(paymentDoc => {
@@ -114,6 +110,16 @@ export default function AllWorksList() {
 
     fetchAllData();
   }, [user]);
+
+  const { pendingWorks, completedWorks } = useMemo(() => {
+    const pending = works
+      .filter(w => w.status !== 'কাজ সম্পন্ন করা হয়েছে')
+      .sort((a, b) => b.date.toDate().getTime() - a.date.toDate().getTime());
+    const completed = works
+      .filter(w => w.status === 'কাজ সম্পন্ন করা হয়েছে')
+      .sort((a, b) => b.date.toDate().getTime() - a.date.toDate().getTime());
+    return { pendingWorks, completedWorks };
+  }, [works]);
   
   const handleStatusChange = async (workId: string, customerId: string, newStatus: WorkStatus) => {
     const workRef = doc(db, 'customers', customerId, 'works', workId);
@@ -141,7 +147,7 @@ export default function AllWorksList() {
       <Card>
         <CardHeader>
             <div className="flex flex-col md:flex-row justify-between items-start gap-4">
-                 <CardTitle>All Work History</CardTitle>
+                 <CardTitle>কাজের তালিকা</CardTitle>
                  <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
                     <Skeleton className="h-20 w-full sm:w-56" />
                     <Skeleton className="h-20 w-full sm:w-56" />
@@ -159,11 +165,64 @@ export default function AllWorksList() {
     )
   }
 
+  const renderWorkCard = (work: EnrichedWork) => {
+    const isCompleted = work.status === 'কাজ সম্পন্ন করা হয়েছে';
+    return (
+      <Card key={work.id} className={`p-4 hover:shadow-md transition-shadow ${isCompleted ? 'bg-accent/10 border-accent/20' : ''}`}>
+          <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-4">
+              <div className="flex-1 cursor-pointer" onClick={() => router.push(`/admin/customers/${work.customerId}`)}>
+                  <p className="font-bold text-lg flex items-center gap-2"><Briefcase className="h-5 w-5 text-primary"/> {work.title}</p>
+                  <div className="text-sm text-muted-foreground space-y-1 mt-2 pl-7">
+                      <p className="flex items-center gap-2"><User className="h-4 w-4"/> {work.customerName}</p>
+                      <p className="flex items-center gap-2"><Calendar className="h-4 w-4"/> {format(work.date.toDate(), 'PP')}</p>
+                  </div>
+              </div>
+              <div className="flex flex-col items-start sm:items-end gap-3 w-full sm:w-auto">
+                  <p className="font-semibold text-xl">{formatCurrency(work.amount)}</p>
+                  {work.status ? (() => {
+                      const currentIndex = workStatuses.indexOf(work.status);
+                      const isLastStatus = currentIndex === workStatuses.length - 1;
+
+                      return (
+                      <div className="flex items-center gap-2">
+                      <Tag className="h-4 w-4 text-muted-foreground" />
+                      <Select
+                          value={work.status}
+                          onValueChange={(newStatus: WorkStatus) => {
+                              handleStatusChange(work.id, work.customerId, newStatus);
+                          }}
+                          disabled={isLastStatus}
+                      >
+                          <SelectTrigger className="w-full sm:w-[200px]">
+                          <SelectValue placeholder="Set Status" />
+                          </SelectTrigger>
+                          <SelectContent>
+                              {workStatuses.map(status => {
+                                  const optionIndex = workStatuses.indexOf(status);
+                                  const isDisabled = optionIndex !== currentIndex && optionIndex !== currentIndex + 1;
+                                  
+                                  return (
+                                      <SelectItem key={status} value={status} disabled={isDisabled}>
+                                          {status}
+                                      </SelectItem>
+                                  );
+                              })}
+                          </SelectContent>
+                      </Select>
+                      </div>
+                      );
+                  })() : <span className="text-muted-foreground">Status not set</span>}
+              </div>
+          </div>
+      </Card>
+    );
+  };
+
   return (
     <Card className="shadow-lg">
       <CardHeader>
         <div className="flex flex-col md:flex-row justify-between items-start gap-4">
-            <CardTitle>All Work History</CardTitle>
+            <CardTitle>কাজের তালিকা</CardTitle>
             <div className="flex flex-col sm:flex-row gap-4 text-sm w-full md:w-auto">
                 <div className="flex items-center gap-3 p-3 rounded-lg bg-muted flex-1">
                     <Wallet className="h-6 w-6 text-primary"/>
@@ -184,55 +243,23 @@ export default function AllWorksList() {
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-            {works.map(work => (
-                <Card key={work.id} className="p-4 hover:shadow-md transition-shadow">
-                    <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-4">
-                        <div className="flex-1 cursor-pointer" onClick={() => router.push(`/admin/customers/${work.customerId}`)}>
-                            <p className="font-bold text-lg flex items-center gap-2"><Briefcase className="h-5 w-5 text-primary"/> {work.title}</p>
-                            <div className="text-sm text-muted-foreground space-y-1 mt-2 pl-7">
-                                <p className="flex items-center gap-2"><User className="h-4 w-4"/> {work.customerName}</p>
-                                <p className="flex items-center gap-2"><Calendar className="h-4 w-4"/> {format(work.date.toDate(), 'PP')}</p>
-                            </div>
-                        </div>
-                        <div className="flex flex-col items-start sm:items-end gap-3 w-full sm:w-auto">
-                            <p className="font-semibold text-xl">{formatCurrency(work.amount)}</p>
-                            {work.status ? (() => {
-                                const currentIndex = workStatuses.indexOf(work.status);
-                                const isLastStatus = currentIndex === workStatuses.length - 1;
+            {pendingWorks.map(renderWorkCard)}
 
-                                return (
-                                <div className="flex items-center gap-2">
-                                <Tag className="h-4 w-4 text-muted-foreground" />
-                                <Select
-                                    value={work.status}
-                                    onValueChange={(newStatus: WorkStatus) => {
-                                        handleStatusChange(work.id, work.customerId, newStatus);
-                                    }}
-                                    disabled={isLastStatus}
-                                >
-                                    <SelectTrigger className="w-full sm:w-[200px]">
-                                    <SelectValue placeholder="Set Status" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {workStatuses.map(status => {
-                                            const optionIndex = workStatuses.indexOf(status);
-                                            const isDisabled = optionIndex !== currentIndex && optionIndex !== currentIndex + 1;
-                                            
-                                            return (
-                                                <SelectItem key={status} value={status} disabled={isDisabled}>
-                                                    {status}
-                                                </SelectItem>
-                                            );
-                                        })}
-                                    </SelectContent>
-                                </Select>
-                                </div>
-                                );
-                            })() : <span className="text-muted-foreground">Status not set</span>}
-                        </div>
+            {pendingWorks.length > 0 && completedWorks.length > 0 && (
+                <div className="relative my-6">
+                    <div className="absolute inset-0 flex items-center">
+                        <span className="w-full border-t" />
                     </div>
-                </Card>
-            ))}
+                    <div className="relative flex justify-center">
+                        <span className="bg-background px-4 text-sm text-muted-foreground">
+                            সম্পন্ন কাজ
+                        </span>
+                    </div>
+                </div>
+            )}
+            
+            {completedWorks.map(renderWorkCard)}
+
             {works.length === 0 && (
                 <div className="col-span-full text-center py-10">
                     <Briefcase className="mx-auto h-12 w-12 text-gray-300"/>
