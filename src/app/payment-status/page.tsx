@@ -22,21 +22,21 @@ export default function PaymentStatusPage() {
     const statusConfig = {
         success: {
             icon: <CheckCircle2 className="h-16 w-16 text-green-500" />,
-            title: 'Payment Successful!',
-            description: `Your payment has been processed successfully.`,
-            details: trxID ? `Transaction ID: ${trxID}` : '',
+            title: 'পেমেন্ট সফল!',
+            description: `আপনার পেমেন্ট সফলভাবে প্রক্রিয়া করা হয়েছে।`,
+            details: trxID ? `ট্রানজেকশন আইডি: ${trxID}` : '',
         },
         failure: {
             icon: <XCircle className="h-16 w-16 text-destructive" />,
-            title: 'Payment Failed',
-            description: 'There was an issue with your payment.',
-            details: error || 'Please try again or contact support.',
+            title: 'পেমেন্ট ব্যর্থ',
+            description: 'আপনার পেমেন্টে একটি সমস্যা হয়েছে।',
+            details: error || 'অনুগ্রহ করে আবার চেষ্টা করুন বা সহায়তার জন্য যোগাযোগ করুন।',
         },
         cancel: {
              icon: <AlertTriangle className="h-16 w-16 text-yellow-500" />,
-            title: 'Payment Cancelled',
-            description: 'Your payment process was cancelled.',
-            details: 'You can try paying again from your dashboard.',
+            title: 'পেমেন্ট বাতিল করা হয়েছে',
+            description: 'আপনার পেমেন্ট প্রক্রিয়া বাতিল করা হয়েছে।',
+            details: 'আপনি আপনার ড্যাশবোর্ড থেকে আবার পেমেন্ট করার চেষ্টা করতে পারেন।',
         }
     };
     
@@ -64,7 +64,7 @@ export default function PaymentStatusPage() {
                 </CardContent>
                 <CardFooter>
                     <Button className="w-full" onClick={() => router.push('/dashboard')}>
-                        Back to Dashboard
+                        ড্যাশবোর্ডে ফিরে যান
                     </Button>
                 </CardFooter>
             </Card>

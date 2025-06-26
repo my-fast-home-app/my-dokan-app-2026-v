@@ -29,10 +29,10 @@ import { Badge } from '@/components/ui/badge';
 import UserAppLayout from '@/components/UserAppLayout';
 
 const passwordFormSchema = z.object({
-  newPassword: z.string().min(6, 'Password must be at least 6 characters.'),
+  newPassword: z.string().min(6, 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।'),
   confirmPassword: z.string(),
 }).refine(data => data.newPassword === data.confirmPassword, {
-  message: "Passwords don't match.",
+  message: "পাসওয়ার্ড দুটি মিলছে না।",
   path: ['confirmPassword'],
 });
 
@@ -103,7 +103,7 @@ export default function UserDashboard() {
       try {
         const userEmail = user.email;
         if (!userEmail || !userEmail.startsWith('+88') || !userEmail.endsWith('@customer.lekhajokha')) {
-          setError('This is not a valid customer account.');
+          setError('এটি একটি বৈধ গ্রাহক অ্যাকাউন্ট নয়।');
           setLoading(false);
           return;
         }
@@ -113,7 +113,7 @@ export default function UserDashboard() {
         const querySnapshot = await getDocs(q);
 
         if (querySnapshot.empty) {
-          setError('No account found for this phone number. Please contact support.');
+          setError('এই ফোন নম্বরের জন্য কোনো অ্যাকাউন্ট পাওয়া যায়নি। অনুগ্রহ করে সহায়তার জন্য যোগাযোগ করুন।');
           setLoading(false);
           return;
         }
@@ -159,7 +159,7 @@ export default function UserDashboard() {
 
       } catch (e) {
         console.error("Error fetching customer data:", e);
-        setError('Failed to fetch your data. Please try again later.');
+        setError('আপনার ডেটা আনতে ব্যর্থ হয়েছে। অনুগ্রহ করে পরে আবার চেষ্টা করুন।');
         setLoading(false);
       }
     };
@@ -181,22 +181,22 @@ export default function UserDashboard() {
 
   const handlePasswordChange = async (values: z.infer<typeof passwordFormSchema>) => {
     if (!user || !customer) {
-      toast({ title: 'Error', description: 'You are not logged in.', variant: 'destructive' });
+      toast({ title: 'ত্রুটি', description: 'আপনি লগইন করেননি।', variant: 'destructive' });
       return;
     }
     try {
       await updatePassword(user, values.newPassword);
-      toast({ title: 'Success', description: 'Your password has been updated.' });
+      toast({ title: 'সফল', description: 'আপনার পাসওয়ার্ড আপডেট করা হয়েছে।' });
       const message = `*🔑 পাসওয়ার্ড পরিবর্তন*\n\n*👤 নাম:* ${customer.name}\n*📞 ফোন:* \`+88${customer.phone}\`\n\nএই গ্রাহক এইমাত্র তার পাসওয়ার্ড পরিবর্তন করেছেন।`;
       await sendTelegramMessage(message);
       passwordForm.reset();
       setIsPasswordDialogOpen(false);
     } catch (error: any) {
-      let description = 'Failed to update password. Please try again.';
+      let description = 'পাসওয়ার্ড আপডেট করতে ব্যর্থ হয়েছে। আবার চেষ্টা করুন।';
       if (error.code === 'auth/requires-recent-login') {
-        description = 'This is a security-sensitive operation. Please sign out and sign back in before changing your password.';
+        description = 'এটি একটি নিরাপত্তা-সংবেদনশীল কাজ। পাসওয়ার্ড পরিবর্তন করার আগে অনুগ্রহ করে সাইন আউট করে আবার সাইন ইন করুন।';
       }
-      toast({ title: 'Error', description, variant: 'destructive' });
+      toast({ title: 'ত্রুটি', description, variant: 'destructive' });
     }
   };
 
@@ -220,7 +220,7 @@ export default function UserDashboard() {
         throw new Error(data.error || 'Failed to initiate bKash payment.');
       }
     } catch (error: any) {
-      toast({ title: 'Payment Error', description: error.message, variant: 'destructive' });
+      toast({ title: 'পেমেন্ট ত্রুটি', description: error.message, variant: 'destructive' });
       setIsPaying(false);
     }
   };
@@ -237,11 +237,11 @@ export default function UserDashboard() {
      return (
       <div className="container mx-auto p-4 sm:p-6 lg:p-8 text-center">
         <Card className="max-w-md mx-auto mt-10">
-            <CardHeader> <CardTitle className="text-destructive">Access Error</CardTitle> </CardHeader>
+            <CardHeader> <CardTitle className="text-destructive">অ্যাক্সেস ত্রুটি</CardTitle> </CardHeader>
             <CardContent>
                 <p className="text-muted-foreground">{error}</p>
                 <Button onClick={handleSignOut} className="mt-6">
-                    <LogOut className="mr-2 h-4 w-4" /> Go to Login
+                    <LogOut className="mr-2 h-4 w-4" /> লগইন পেজে যান
                 </Button>
             </CardContent>
         </Card>
@@ -257,28 +257,28 @@ export default function UserDashboard() {
         return (
           <Card>
             <CardHeader>
-                <CardTitle>Account Summary</CardTitle>
-                <CardDescription>A quick look at your account status.</CardDescription>
+                <CardTitle>অ্যাকাউন্টের সারসংক্ষেপ</CardTitle>
+                <CardDescription>আপনার অ্যাকাউন্টের অবস্থার একটি দ্রুত পর্যালোচনা।</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
                 <div className="grid gap-4 md:grid-cols-3">
                     <Card className="shadow-md">
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Total Billed</CardTitle>
+                            <CardTitle className="text-sm font-medium">মোট বিল</CardTitle>
                             <Image src="https://cdn-icons-png.freepik.com/512/18096/18096271.png" alt="Total Billed" width={24} height={24} unoptimized className="h-6 w-6"/>
                         </CardHeader>
                         <CardContent><div className="text-2xl font-bold">{formatCurrency(customer.totalBilled)}</div></CardContent>
                     </Card>
                     <Card className="shadow-md">
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Total Paid</CardTitle>
+                            <CardTitle className="text-sm font-medium">মোট পরিশোধ</CardTitle>
                             <Image src="https://cdn-icons-png.freepik.com/512/4272/4272841.png" alt="Total Paid" width={24} height={24} unoptimized className="h-6 w-6"/>
                         </CardHeader>
                         <CardContent><div className="text-2xl font-bold text-green-600">{formatCurrency(customer.totalPaid)}</div></CardContent>
                     </Card>
                     <Card className="shadow-md">
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Amount Due</CardTitle>
+                            <CardTitle className="text-sm font-medium">মোট বকেয়া</CardTitle>
                             <Image src="https://cdn-icons-png.freepik.com/512/7325/7325341.png" alt="Total Due" width={24} height={24} unoptimized className="h-6 w-6"/>
                         </CardHeader>
                         <CardContent><div className="text-2xl font-bold text-destructive">{formatCurrency(customer.dueAmount)}</div></CardContent>
@@ -287,7 +287,7 @@ export default function UserDashboard() {
                 {customer.dueAmount > 0 && (
                 <div className="mt-6 text-center">
                     <Button size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground" onClick={handleBkashPayment} disabled={isPaying}>
-                    {isPaying ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Processing...</>) : ('Pay with bKash')}
+                    {isPaying ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" /> প্রসেসিং হচ্ছে...</>) : ('বিকাশে পেমেন্ট করুন')}
                     </Button>
                 </div>
                 )}
@@ -297,15 +297,15 @@ export default function UserDashboard() {
       case 'work':
         return (
           <Card>
-            <CardHeader><CardTitle>Work History</CardTitle></CardHeader>
+            <CardHeader><CardTitle>কাজের ইতিহাস</CardTitle></CardHeader>
             <CardContent>
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Date</TableHead>
-                            <TableHead>Details</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead className="text-right">Amount</TableHead>
+                            <TableHead>তারিখ</TableHead>
+                            <TableHead>বিবরণ</TableHead>
+                            <TableHead>স্ট্যাটাস</TableHead>
+                            <TableHead className="text-right">পরিমাণ</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -319,7 +319,7 @@ export default function UserDashboard() {
                                 <TableCell className="text-right font-medium">{formatCurrency(work.amount)}</TableCell>
                             </TableRow>
                         ))}
-                        {works.length === 0 && (<TableRow><TableCell colSpan={4} className="text-center text-muted-foreground py-10">No work history found.</TableCell></TableRow>)}
+                        {works.length === 0 && (<TableRow><TableCell colSpan={4} className="text-center text-muted-foreground py-10">কোনো কাজের ইতিহাস পাওয়া যায়নি।</TableCell></TableRow>)}
                     </TableBody>
                 </Table>
             </CardContent>
@@ -328,14 +328,14 @@ export default function UserDashboard() {
       case 'payments':
         return (
           <Card>
-            <CardHeader><CardTitle>Payment History</CardTitle></CardHeader>
+            <CardHeader><CardTitle>পেমেন্টের ইতিহাস</CardTitle></CardHeader>
             <CardContent>
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Date</TableHead>
-                            <TableHead>Note</TableHead>
-                            <TableHead className="text-right">Amount</TableHead>
+                            <TableHead>তারিখ</TableHead>
+                            <TableHead>নোট</TableHead>
+                            <TableHead className="text-right">পরিমাণ</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -346,7 +346,7 @@ export default function UserDashboard() {
                                 <TableCell className="text-right font-medium text-green-600">{formatCurrency(payment.amount)}</TableCell>
                             </TableRow>
                         ))}
-                        {payments.length === 0 && (<TableRow><TableCell colSpan={3} className="text-center text-muted-foreground py-10">No payment history found.</TableCell></TableRow>)}
+                        {payments.length === 0 && (<TableRow><TableCell colSpan={3} className="text-center text-muted-foreground py-10">কোনো পেমেন্টের ইতিহাস পাওয়া যায়নি।</TableCell></TableRow>)}
                     </TableBody>
                 </Table>
             </CardContent>
@@ -356,8 +356,8 @@ export default function UserDashboard() {
         return (
           <Card>
             <CardHeader>
-                <CardTitle>Notifications</CardTitle>
-                <CardDescription>Here are your notifications from the last 7 days.</CardDescription>
+                <CardTitle>নোটিফিকেশন</CardTitle>
+                <CardDescription>এখানে আপনার গত ৭ দিনের নোটিফিকেশনগুলো রয়েছে।</CardDescription>
             </CardHeader>
             <CardContent>
                 {notifications.length > 0 ? (
@@ -380,8 +380,8 @@ export default function UserDashboard() {
                 ) : (
                     <div className="text-center py-10 text-muted-foreground">
                         <Bell className="mx-auto h-12 w-12 text-gray-300"/>
-                        <h3 className="mt-2 text-sm font-medium">No notifications yet</h3>
-                        <p className="mt-1 text-sm text-gray-500">You have no new notifications.</p>
+                        <h3 className="mt-2 text-sm font-medium">এখনও কোনো নোটিফিকেশন নেই</h3>
+                        <p className="mt-1 text-sm text-gray-500">আপনার কোনো নতুন নোটিফিকেশন নেই।</p>
                     </div>
                 )}
             </CardContent>
@@ -410,8 +410,8 @@ export default function UserDashboard() {
       <Dialog open={isPasswordDialogOpen} onOpenChange={setIsPasswordDialogOpen}>
         <DialogContent>
           <DialogHeader>
-              <DialogTitle>Change Your Password</DialogTitle>
-              <DialogDescription> Enter and confirm your new password below. </DialogDescription>
+              <DialogTitle>আপনার পাসওয়ার্ড পরিবর্তন করুন</DialogTitle>
+              <DialogDescription> নিচে আপনার নতুন পাসওয়ার্ড দিন এবং নিশ্চিত করুন। </DialogDescription>
           </DialogHeader>
           <Form {...passwordForm}>
               <form onSubmit={passwordForm.handleSubmit(handlePasswordChange)} className="space-y-4 py-4">
@@ -420,7 +420,7 @@ export default function UserDashboard() {
                     name="newPassword"
                     render={({ field }) => (
                     <FormItem>
-                        <FormLabel>New Password</FormLabel>
+                        <FormLabel>নতুন পাসওয়ার্ড</FormLabel>
                         <FormControl>
                         <Input type="password" placeholder="••••••••" {...field} />
                         </FormControl>
@@ -433,7 +433,7 @@ export default function UserDashboard() {
                     name="confirmPassword"
                     render={({ field }) => (
                     <FormItem>
-                        <FormLabel>Confirm New Password</FormLabel>
+                        <FormLabel>নতুন পাসওয়ার্ড নিশ্চিত করুন</FormLabel>
                         <FormControl>
                         <Input type="password" placeholder="••••••••" {...field} />
                         </FormControl>
@@ -443,7 +443,7 @@ export default function UserDashboard() {
                 />
                 <DialogFooter>
                     <Button type="submit" disabled={passwordForm.formState.isSubmitting}>
-                    {passwordForm.formState.isSubmitting ? 'Saving...' : 'Save Password'}
+                    {passwordForm.formState.isSubmitting ? 'সংরক্ষণ করা হচ্ছে...' : 'পাসওয়ার্ড সংরক্ষণ করুন'}
                     </Button>
                 </DialogFooter>
               </form>

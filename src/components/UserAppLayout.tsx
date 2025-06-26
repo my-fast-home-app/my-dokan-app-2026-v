@@ -45,11 +45,11 @@ export default function UserAppLayout({
   }
 
   const menuItems = [
-    { name: 'Overview', icon: LayoutDashboard, view: 'overview' },
-    { name: 'Work History', icon: Briefcase, view: 'work' },
-    { name: 'Payment History', icon: IndianRupee, view: 'payments' },
-    { name: 'Notifications', icon: BellRing, view: 'notifications' },
-    { name: 'Blood Donors', icon: Droplet, view: 'bloodDonors' },
+    { name: 'সংক্ষিপ্ত বিবরণ', icon: LayoutDashboard, view: 'overview' },
+    { name: 'কাজের ইতিহাস', icon: Briefcase, view: 'work' },
+    { name: 'পেমেন্টের ইতিহাস', icon: IndianRupee, view: 'payments' },
+    { name: 'নোটিফিকেশন', icon: BellRing, view: 'notifications' },
+    { name: 'রক্তদাতার তালিকা', icon: Droplet, view: 'bloodDonors' },
   ];
 
   return (
@@ -57,7 +57,7 @@ export default function UserAppLayout({
       <Sidebar>
         <SidebarHeader>
           <div className="p-4 text-2xl font-bold text-sidebar-foreground">
-            My Dashboard
+            আমার ড্যাশবোর্ড
           </div>
         </SidebarHeader>
         <SidebarContent>
@@ -75,9 +75,9 @@ export default function UserAppLayout({
                 </SidebarMenuItem>
             ))}
              <SidebarMenuItem>
-                <SidebarMenuButton onClick={onPasswordChangeClick} tooltip="Change Password">
+                <SidebarMenuButton onClick={onPasswordChangeClick} tooltip="পাসওয়ার্ড পরিবর্তন">
                   <KeyRound />
-                  <span>Change Password</span>
+                  <span>পাসওয়ার্ড পরিবর্তন</span>
                 </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -103,7 +103,7 @@ export default function UserAppLayout({
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent side="top" align="center">
-                          <p>Sign Out</p>
+                          <p>সাইন আউট</p>
                         </TooltipContent>
                       </Tooltip>
                     </TooltipProvider>
@@ -113,7 +113,7 @@ export default function UserAppLayout({
       </Sidebar>
       <SidebarInset>
         <header className="flex items-center justify-between p-4 border-b bg-background sticky top-0 z-10 md:hidden">
-          <h1 className="text-2xl font-bold">Dashboard</h1>
+          <h1 className="text-2xl font-bold">ড্যাশবোর্ড</h1>
           <SidebarTrigger />
         </header>
         <main className="p-4 sm:p-6 lg:p-8">
