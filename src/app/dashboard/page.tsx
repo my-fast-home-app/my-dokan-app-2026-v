@@ -3,29 +3,29 @@
 import { useState, useEffect } from 'react';
 import { collection, query, where, onSnapshot, doc, getDocs, orderBy, Timestamp } from 'firebase/firestore';
 import { db, auth, app } from '@/lib/firebase';
-import { useAuth } from './AuthProvider';
+import { useAuth } from '@/components/AuthProvider';
 import { signOut, updatePassword } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import type { Customer, Work, Payment, AppNotification, WorkStatus } from '@/lib/types';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
-import { Button } from './ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/utils';
 import { format, formatDistanceToNow } from 'date-fns';
 import { LogOut, KeyRound, Loader2, Bell } from 'lucide-react';
 import Image from 'next/image';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Input } from './ui/input';
+import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { sendTelegramMessage } from '@/services/telegram';
 import { requestNotificationPermissionAndSaveToken, registerServiceWorker } from '@/lib/fcm-client';
 import { getMessaging, onMessage } from 'firebase/messaging';
-import BloodDonorList from './BloodDonorList';
-import { Badge } from './ui/badge';
+import BloodDonorList from '@/components/BloodDonorList';
+import { Badge } from '@/components/ui/badge';
 import UserAppLayout from '@/components/UserAppLayout';
 
 const passwordFormSchema = z.object({
@@ -415,13 +415,37 @@ export default function UserDashboard() {
           </DialogHeader>
           <Form {...passwordForm}>
               <form onSubmit={passwordForm.handleSubmit(handlePasswordChange)} className="space-y-4 py-4">
-              <FormField control={passwordForm.control} name="newPassword" render={({ field }) => (
-                  <FormItem> <FormLabel>New Password</FormLabel> <FormControl> <Input type="password" placeholder="••••••••" {...field} /> </FormControl> <FormMessage /> </FormItem>
-              )}/>
-              <FormField control={passwordForm.control} name="confirmPassword" render={({ field }) => (
-                  <FormItem> <FormLabel>Confirm New Password</FormLabel> <FormControl> <Input type="password" placeholder="••••••••" {...field} /> </FormControl> <FormMessage /> </FormItem>
-              )}/>
-              <DialogFooter> <Button type="submit" disabled={passwordForm.formState.isSubmitting}> {passwordForm.formState.isSubmitting ? 'Saving...' : 'Save Password'} </Button> </DialogFooter>
+                <FormField
+                    control={passwordForm.control}
+                    name="newPassword"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>New Password</FormLabel>
+                        <FormControl>
+                        <Input type="password" placeholder="••••••••" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                <FormField
+                    control={passwordForm.control}
+                    name="confirmPassword"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Confirm New Password</FormLabel>
+                        <FormControl>
+                        <Input type="password" placeholder="••••••••" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                <DialogFooter>
+                    <Button type="submit" disabled={passwordForm.formState.isSubmitting}>
+                    {passwordForm.formState.isSubmitting ? 'Saving...' : 'Save Password'}
+                    </Button>
+                </DialogFooter>
               </form>
           </Form>
         </DialogContent>
