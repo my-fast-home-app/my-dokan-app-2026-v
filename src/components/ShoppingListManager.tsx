@@ -57,8 +57,8 @@ export default function ShoppingListManager() {
   }, [user, toast]);
 
   const { pendingItems, purchasedItems } = useMemo(() => {
-    const pending = items.filter(i => !i.isPurchased);
-    const purchased = items.filter(i => i.isPurchased);
+    const pendingItems = items.filter(i => !i.isPurchased);
+    const purchasedItems = items.filter(i => i.isPurchased);
     return { pendingItems, purchasedItems };
   }, [items]);
 
