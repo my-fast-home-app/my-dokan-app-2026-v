@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, onSnapshot, orderBy, deleteDoc, doc } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, deleteDoc, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { type PersonalTransaction } from '@/lib/types';
 import { useAuth } from './AuthProvider';
@@ -42,12 +42,12 @@ export default function PersonalAccountManager() {
     setLoading(true);
     const q = query(
       collection(db, 'personal_transactions'),
-      where('userId', '==', user.uid),
-      orderBy('date', 'desc')
+      where('userId', '==', user.uid)
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PersonalTransaction));
+      data.sort((a, b) => b.date.toDate().getTime() - a.date.toDate().getTime());
       setTransactions(data);
       setLoading(false);
     }, (error) => {
