@@ -176,20 +176,18 @@ export default function BloodDonorList({ isReadOnly = false, adminId }: { isRead
                             <Phone className="h-4 w-4 flex-shrink-0" />
                             <span className="truncate">{donor.phone}</span>
                         </p>
-                        {!isReadOnly && (
-                            <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                className="h-7 w-7 flex-shrink-0" 
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleCopyAndNotify(donor);
-                                }}
-                                title="Copy phone and send details to bot"
-                            >
-                                <Copy className="h-4 w-4" />
-                            </Button>
-                        )}
+                        <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-7 w-7 flex-shrink-0" 
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                handleCopyAndNotify(donor);
+                            }}
+                            title="Copy phone and send details to bot"
+                        >
+                            <Copy className="h-4 w-4" />
+                        </Button>
                     </div>
                     <p className="flex items-center gap-2"><MapPin className="h-4 w-4" /> {donor.address}</p>
                     <p className="flex items-center gap-2"><Calendar className="h-4 w-4" /> শেষ রক্তদান: {format(donor.lastDonationDate.toDate(), 'PP')}</p>
