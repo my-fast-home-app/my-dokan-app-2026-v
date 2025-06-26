@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp, orderBy } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { type ShoppingListItem } from '@/lib/types';
 import { useAuth } from './AuthProvider';
@@ -39,12 +39,12 @@ export default function ShoppingListManager() {
     setLoading(true);
     const q = query(
       collection(db, 'shopping_list'),
-      where('userId', '==', user.uid),
-      orderBy('createdAt', 'desc')
+      where('userId', '==', user.uid)
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShoppingListItem));
+      data.sort((a, b) => b.createdAt.toDate().getTime() - a.createdAt.toDate().getTime());
       setItems(data);
       setLoading(false);
     }, (error) => {

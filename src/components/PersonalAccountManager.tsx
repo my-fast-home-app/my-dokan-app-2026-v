@@ -63,12 +63,31 @@ export default function PersonalAccountManager() {
     }
   }, [user, toast, activeTab]);
 
-  const { totalIncome, totalExpense, balance, incomeTransactions, expenseTransactions } = useMemo(() => {
+  const { 
+    totalIncome, 
+    totalExpense, 
+    balance, 
+    incomeTransactions, 
+    expenseTransactions,
+    last30DaysIncome,
+    last30DaysExpense
+  } = useMemo(() => {
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    
     const income = transactions.filter(t => t.type === 'income');
     const expense = transactions.filter(t => t.type === 'expense');
 
     const totalIncome = income.reduce((sum, t) => sum + t.amount, 0);
     const totalExpense = expense.reduce((sum, t) => sum + t.amount, 0);
+
+    const last30DaysIncome = income
+      .filter(t => t.date.toDate() >= thirtyDaysAgo)
+      .reduce((sum, t) => sum + t.amount, 0);
+
+    const last30DaysExpense = expense
+      .filter(t => t.date.toDate() >= thirtyDaysAgo)
+      .reduce((sum, t) => sum + t.amount, 0);
 
     return {
       totalIncome,
@@ -76,6 +95,8 @@ export default function PersonalAccountManager() {
       balance: totalIncome - totalExpense,
       incomeTransactions: income,
       expenseTransactions: expense,
+      last30DaysIncome,
+      last30DaysExpense,
     };
   }, [transactions]);
 
@@ -179,6 +200,20 @@ export default function PersonalAccountManager() {
                                 <Wallet className="h-4 w-4 text-muted-foreground" />
                             </CardHeader>
                             <CardContent><p className="text-2xl font-bold">{formatCurrency(balance)}</p></CardContent>
+                            </Card>
+                            <Card>
+                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                    <CardTitle className="text-sm font-medium">গত ৩০ দিনে আয়</CardTitle>
+                                    <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                                </CardHeader>
+                                <CardContent><p className="text-2xl font-bold text-green-600">{formatCurrency(last30DaysIncome)}</p></CardContent>
+                            </Card>
+                            <Card>
+                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                    <CardTitle className="text-sm font-medium">গত ৩০ দিনে ব্যয়</CardTitle>
+                                    <TrendingDown className="h-4 w-4 text-muted-foreground" />
+                                </CardHeader>
+                                <CardContent><p className="text-2xl font-bold text-destructive">{formatCurrency(last30DaysExpense)}</p></CardContent>
                             </Card>
                         </div>
                         </CardContent>
