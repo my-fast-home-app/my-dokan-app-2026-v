@@ -57,11 +57,12 @@ export async function POST(request: Request) {
             const userRecord = await admin.auth().getUserByEmail(customerEmail);
             await admin.auth().deleteUser(userRecord.uid);
         } catch (error: any) {
+            // If the user is not found, it's not an error in this context.
+            // For any other auth errors, we'll log it and proceed anyway,
+            // as deleting the customer data is the primary goal.
             if (error.code !== 'auth/user-not-found') {
-                console.error('Firebase Auth deletion error:', error);
-                return NextResponse.json({ error: 'Failed to delete customer auth account.', details: error.message }, { status: 500 });
+                console.error('Could not delete Firebase Auth user. This might result in an orphaned auth account.', error);
             }
-            console.log(`Auth user for ${customerEmail} not found, proceeding with Firestore deletion.`);
         }
 
         // 2. Delete all subcollections from Firestore
