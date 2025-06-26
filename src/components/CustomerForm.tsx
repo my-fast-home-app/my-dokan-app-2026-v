@@ -122,13 +122,15 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
       setOpen(false);
     } catch (error: any) {
       console.error('Error saving customer: ', error);
-      let description = error.message || 'Failed to save customer.';
+      let description = 'একটি অপ্রত্যাশিত সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।';
       if (error.code === 'auth/email-already-in-use') {
-        description = 'A customer with this phone number already exists.';
+        description = 'এই ফোন নম্বর দিয়ে একজন গ্রাহক আগে থেকেই রেজিস্টার করা আছে।';
       } else if (error.code === 'auth/weak-password') {
-        description = 'Password is too weak. It must be at least 6 characters.';
+        description = 'পাসওয়ার্ডটি দুর্বল। অনুগ্রহ করে অন্তত ৬ অক্ষরের একটি শক্তিশালী পাসওয়ার্ড দিন।';
+      } else if (error.message) {
+        description = error.message;
       }
-      toast({ title: 'Error', description, variant: 'destructive' });
+      toast({ title: 'ত্রুটি', description, variant: 'destructive' });
     } finally {
       setLoading(false);
     }
