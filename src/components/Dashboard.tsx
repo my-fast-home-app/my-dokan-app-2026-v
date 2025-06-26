@@ -11,14 +11,17 @@ import { formatCurrency } from '@/lib/utils';
 import Image from 'next/image';
 import { Button } from './ui/button';
 import { useRouter } from 'next/navigation';
-import { Users, BellRing, UserPlus, IndianRupee, Briefcase, LineChart } from 'lucide-react';
+import { Users, BellRing, UserPlus, IndianRupee, Briefcase, LineChart, Send, Loader2 } from 'lucide-react';
 import CustomerForm from './CustomerForm';
+import { useToast } from '@/hooks/use-toast';
 
 export default function Dashboard() {
   const { user } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isTestingReminders, setIsTestingReminders] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -48,6 +51,30 @@ export default function Dashboard() {
       totalPaid,
     }
   }, [customers]);
+  
+  const handleTestReminders = async () => {
+    setIsTestingReminders(true);
+    try {
+        const response = await fetch('/api/cron/send-work-reminders');
+        const data = await response.json();
+        if (response.ok) {
+            toast({
+                title: 'Test Successful',
+                description: data.message || 'Reminder check completed successfully.',
+            });
+        } else {
+            throw new Error(data.details || data.error || 'Failed to trigger reminders.');
+        }
+    } catch (error: any) {
+        toast({
+            title: 'Test Failed',
+            description: error.message,
+            variant: 'destructive',
+        });
+    } finally {
+        setIsTestingReminders(false);
+    }
+  };
 
   const shortcuts = [
     { name: 'All Customers', icon: Users, path: '/admin/customers' },
@@ -153,6 +180,19 @@ export default function Dashboard() {
               <span>Add New Customer</span>
             </Button>
           </CustomerForm>
+           <Button
+            variant="outline"
+            className="h-24 flex-col gap-2"
+            onClick={handleTestReminders}
+            disabled={isTestingReminders}
+          >
+            {isTestingReminders ? (
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            ) : (
+              <Send className="h-8 w-8 text-primary" />
+            )}
+            <span>Test Reminders</span>
+          </Button>
         </CardContent>
       </Card>
     </div>
