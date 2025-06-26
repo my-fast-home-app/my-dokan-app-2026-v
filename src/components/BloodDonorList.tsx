@@ -25,7 +25,6 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { sendTelegramMessage } from '@/services/telegram';
 
 export default function BloodDonorList({ isReadOnly = false, adminId }: { isReadOnly?: boolean; adminId?: string }) {
   const { user } = useAuth();
@@ -93,25 +92,12 @@ export default function BloodDonorList({ isReadOnly = false, adminId }: { isRead
     }
   }
 
-  const handleCopyAndNotify = async (donor: BloodDonor) => {
-    navigator.clipboard.writeText(donor.phone);
-
-    const message = `*🩸 রক্তদানের জন্য যোগাযোগ 🩸*\n\nএকজন অ্যাডমিন এইমাত্র একজন রক্তদাতার তথ্য কপি করেছেন। প্রয়োজনে যোগাযোগের জন্য নিচে বিস্তারিত দেওয়া হলো:\n\n*👤 নাম:* ${donor.name}\n*🩸 রক্তের গ্রুপ:* ${donor.bloodGroup}\n*📞 ফোন:* \`${donor.phone}\`\n*🏠 ঠিকানা:* ${donor.address}\n\n*📅 শেষ রক্তদান:* ${format(donor.lastDonationDate.toDate(), 'PP')}\n*🔄 মোট রক্তদান:* ${donor.totalDonations ?? 0} বার`;
-
-    try {
-        await sendTelegramMessage(message);
-        toast({
-          title: "তথ্য কপি করা হয়েছে",
-          description: "রক্তদাতার ফোন নম্বর কপি করা হয়েছে এবং বিস্তারিত তথ্য আপনার টেলিগ্রাম বটে পাঠানো হয়েছে।",
-        });
-    } catch (error) {
-        console.error("Failed to send telegram message:", error);
-        toast({
-          title: "কপি হয়েছে, কিন্তু...",
-          description: "ফোন নম্বর কপি হয়েছে, কিন্তু টেলিগ্রামে বার্তা পাঠাতে সমস্যা হয়েছে।",
-          variant: "destructive"
-        });
-    }
+  const handleCopyPhone = (phone: string) => {
+    navigator.clipboard.writeText(phone);
+    toast({
+      title: "নম্বর কপি করা হয়েছে",
+      description: "রক্তদাতার ফোন নম্বর ক্লিপবোর্ডে কপি করা হয়েছে।",
+    });
   };
 
   return (
@@ -183,9 +169,9 @@ export default function BloodDonorList({ isReadOnly = false, adminId }: { isRead
                                 className="h-7 w-7 flex-shrink-0" 
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    handleCopyAndNotify(donor);
+                                    handleCopyPhone(donor.phone);
                                 }}
-                                title="Copy phone and send details to bot"
+                                title="Copy phone number"
                             >
                                 <Copy className="h-4 w-4" />
                             </Button>
