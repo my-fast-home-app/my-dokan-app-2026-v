@@ -64,3 +64,11 @@ export interface PersonalTransaction {
   amount: number;
   date: Timestamp;
 }
+
+export interface ShoppingListItem {
+  id: string;
+  userId: string;
+  item: string;
+  isPurchased: boolean;
+  createdAt: Timestamp;
+}

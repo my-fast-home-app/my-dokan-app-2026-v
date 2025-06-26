@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
 import PersonalTransactionForm from './PersonalTransactionForm';
+import ShoppingListManager from './ShoppingListManager';
 
 export default function PersonalAccountManager() {
   const { user } = useAuth();
@@ -32,6 +33,7 @@ export default function PersonalAccountManager() {
   const [transactions, setTransactions] = useState<PersonalTransaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState('transactions');
 
   useEffect(() => {
     if (!user) {
@@ -39,25 +41,27 @@ export default function PersonalAccountManager() {
       return;
     };
 
-    setLoading(true);
-    const q = query(
-      collection(db, 'personal_transactions'),
-      where('userId', '==', user.uid)
-    );
+    if (activeTab === 'transactions') {
+        setLoading(true);
+        const q = query(
+        collection(db, 'personal_transactions'),
+        where('userId', '==', user.uid)
+        );
 
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PersonalTransaction));
-      data.sort((a, b) => b.date.toDate().getTime() - a.date.toDate().getTime());
-      setTransactions(data);
-      setLoading(false);
-    }, (error) => {
-      console.error("Error fetching personal transactions:", error);
-      toast({ title: "Error", description: "Could not fetch personal transactions.", variant: "destructive" });
-      setLoading(false);
-    });
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+        const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PersonalTransaction));
+        data.sort((a, b) => b.date.toDate().getTime() - a.date.toDate().getTime());
+        setTransactions(data);
+        setLoading(false);
+        }, (error) => {
+        console.error("Error fetching personal transactions:", error);
+        toast({ title: "Error", description: "Could not fetch personal transactions.", variant: "destructive" });
+        setLoading(false);
+        });
 
-    return () => unsubscribe();
-  }, [user, toast]);
+        return () => unsubscribe();
+    }
+  }, [user, toast, activeTab]);
 
   const { totalIncome, totalExpense, balance, incomeTransactions, expenseTransactions } = useMemo(() => {
     const income = transactions.filter(t => t.type === 'income');
@@ -126,89 +130,85 @@ export default function PersonalAccountManager() {
     </Card>
   );
 
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-10 w-48" />
-        <div className="grid grid-cols-3 gap-4">
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
-        </div>
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>ব্যক্তিগত হিসাবের সারসংক্ষেপ</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 md:grid-cols-3">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">মোট আয়</CardTitle>
-                <TrendingUp className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent><p className="text-2xl font-bold text-green-600">{formatCurrency(totalIncome)}</p></CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">মোট ব্যয়</CardTitle>
-                <TrendingDown className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent><p className="text-2xl font-bold text-destructive">{formatCurrency(totalExpense)}</p></CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">বর্তমান ব্যালেন্স</CardTitle>
-                <Wallet className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent><p className="text-2xl font-bold">{formatCurrency(balance)}</p></CardContent>
-            </Card>
-          </div>
-        </CardContent>
-      </Card>
-      
-      <Tabs defaultValue="income">
-        <div className="flex justify-between items-center mb-2">
-          <TabsList>
-            <TabsTrigger value="income">আয়</TabsTrigger>
-            <TabsTrigger value="expense">ব্যয়</TabsTrigger>
-          </TabsList>
-          <div className="flex gap-2">
-            <PersonalTransactionForm type="income">
-              <Button><PlusCircle className="mr-2 h-4 w-4" /> নতুন আয় যোগ করুন</Button>
-            </PersonalTransactionForm>
-            <PersonalTransactionForm type="expense">
-              <Button variant="destructive"><PlusCircle className="mr-2 h-4 w-4" /> নতুন ব্যয় যোগ করুন</Button>
-            </PersonalTransactionForm>
-          </div>
-        </div>
-        <TabsContent value="income">
-          <Card>
-            <CardHeader><CardTitle>আয়ের তালিকা</CardTitle></CardHeader>
-            <CardContent className="space-y-4">
-              {incomeTransactions.length > 0
-                ? incomeTransactions.map(renderTransactionCard)
-                : <p className="text-muted-foreground text-center py-10">কোনো আয়ের হিসাব পাওয়া যায়নি।</p>}
-            </CardContent>
-          </Card>
+    <Tabs defaultValue="transactions" onValueChange={setActiveTab}>
+        <TabsList className="mb-4">
+            <TabsTrigger value="transactions">আয়-ব্যয়</TabsTrigger>
+            <TabsTrigger value="shoppingList">বাজারের তালিকা</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="transactions">
+            {loading ? (
+                <div className="space-y-4">
+                    <Skeleton className="h-24 w-full" />
+                    <Skeleton className="h-64 w-full" />
+                </div>
+            ) : (
+                <div className="space-y-6">
+                    <Card>
+                        <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                            <CardTitle>ব্যক্তিগত হিসাবের সারসংক্ষেপ</CardTitle>
+                            <div className="flex gap-2">
+                                <PersonalTransactionForm type="income">
+                                <Button><PlusCircle className="mr-2 h-4 w-4" /> নতুন আয়</Button>
+                                </PersonalTransactionForm>
+                                <PersonalTransactionForm type="expense">
+                                <Button variant="destructive"><PlusCircle className="mr-2 h-4 w-4" /> নতুন ব্যয়</Button>
+                                </PersonalTransactionForm>
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                        <div className="grid gap-4 md:grid-cols-3">
+                            <Card>
+                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                <CardTitle className="text-sm font-medium">মোট আয়</CardTitle>
+                                <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                            </CardHeader>
+                            <CardContent><p className="text-2xl font-bold text-green-600">{formatCurrency(totalIncome)}</p></CardContent>
+                            </Card>
+                            <Card>
+                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                <CardTitle className="text-sm font-medium">মোট ব্যয়</CardTitle>
+                                <TrendingDown className="h-4 w-4 text-muted-foreground" />
+                            </CardHeader>
+                            <CardContent><p className="text-2xl font-bold text-destructive">{formatCurrency(totalExpense)}</p></CardContent>
+                            </Card>
+                            <Card>
+                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                <CardTitle className="text-sm font-medium">বর্তমান ব্যালেন্স</CardTitle>
+                                <Wallet className="h-4 w-4 text-muted-foreground" />
+                            </CardHeader>
+                            <CardContent><p className="text-2xl font-bold">{formatCurrency(balance)}</p></CardContent>
+                            </Card>
+                        </div>
+                        </CardContent>
+                    </Card>
+                    
+                    <div className="grid md:grid-cols-2 gap-6">
+                        <Card>
+                            <CardHeader><CardTitle>আয়ের তালিকা</CardTitle></CardHeader>
+                            <CardContent className="space-y-4 max-h-[500px] overflow-y-auto">
+                            {incomeTransactions.length > 0
+                                ? incomeTransactions.map(renderTransactionCard)
+                                : <p className="text-muted-foreground text-center py-10">কোনো আয়ের হিসাব পাওয়া যায়নি।</p>}
+                            </CardContent>
+                        </Card>
+                        <Card>
+                            <CardHeader><CardTitle>ব্যয়ের তালিকা</CardTitle></CardHeader>
+                            <CardContent className="space-y-4 max-h-[500px] overflow-y-auto">
+                            {expenseTransactions.length > 0
+                                ? expenseTransactions.map(renderTransactionCard)
+                                : <p className="text-muted-foreground text-center py-10">কোনো ব্যয়ের হিসাব পাওয়া যায়নি।</p>}
+                            </CardContent>
+                        </Card>
+                    </div>
+                </div>
+            )}
         </TabsContent>
-        <TabsContent value="expense">
-          <Card>
-            <CardHeader><CardTitle>ব্যয়ের তালিকা</CardTitle></CardHeader>
-            <CardContent className="space-y-4">
-              {expenseTransactions.length > 0
-                ? expenseTransactions.map(renderTransactionCard)
-                : <p className="text-muted-foreground text-center py-10">কোনো ব্যয়ের হিসাব পাওয়া যায়নি।</p>}
-            </CardContent>
-          </Card>
+
+        <TabsContent value="shoppingList">
+            <ShoppingListManager />
         </TabsContent>
-      </Tabs>
-    </div>
+    </Tabs>
   );
 }
