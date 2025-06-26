@@ -17,7 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
@@ -61,6 +61,7 @@ export default function UserDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
+  const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
   const [view, setView] = useState('overview');
 
@@ -68,6 +69,30 @@ export default function UserDashboard() {
     resolver: zodResolver(passwordFormSchema),
     defaultValues: { newPassword: '', confirmPassword: '' },
   });
+
+  const paymentFormSchema = z.object({
+    amount: z.coerce
+      .number({ invalid_type_error: 'দয়া করে একটি বৈধ সংখ্যা লিখুন।' })
+      .positive('টাকার পরিমাণ অবশ্যই ০ এর বেশি হতে হবে।')
+      .max(customer?.dueAmount ?? Infinity, `বকেয়ার চেয়ে বেশি টাকা দেয়া যাবে না। সর্বোচ্চ পরিমাণ ${formatCurrency(customer?.dueAmount ?? 0)}।`),
+  });
+
+  const paymentForm = useForm<z.infer<typeof paymentFormSchema>>({
+    resolver: zodResolver(paymentFormSchema),
+    defaultValues: {
+      amount: 0,
+    },
+  });
+
+  useEffect(() => {
+    if (customer && customer.dueAmount > 0) {
+      paymentForm.setValue('amount', customer.dueAmount);
+    }
+  }, [customer, paymentForm, isPaymentDialogOpen]);
+
+  const onPaymentSubmit = (values: z.infer<typeof paymentFormSchema>) => {
+    handleBkashPayment(values.amount);
+  };
 
   useEffect(() => {
     registerServiceWorker();
@@ -200,15 +225,15 @@ export default function UserDashboard() {
     }
   };
 
-  const handleBkashPayment = async () => {
-    if (!customer || customer.dueAmount <= 0) return;
+  const handleBkashPayment = async (amount: number) => {
+    if (!customer || amount <= 0) return;
     setIsPaying(true);
     try {
       const response = await fetch('/api/bkash/initiate-payment', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          amount: customer.dueAmount,
+          amount: amount,
           customerPhone: customer.phone,
           invoiceId: `inv-${customer.id}-${Date.now()}`
         })
@@ -286,9 +311,43 @@ export default function UserDashboard() {
                 </div>
                 {customer.dueAmount > 0 && (
                 <div className="mt-6 text-center">
-                    <Button size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground" onClick={handleBkashPayment} disabled={isPaying}>
-                    {isPaying ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" /> প্রসেসিং হচ্ছে...</>) : ('বিকাশে পেমেন্ট করুন')}
-                    </Button>
+                    <Dialog open={isPaymentDialogOpen} onOpenChange={setIsPaymentDialogOpen}>
+                        <DialogTrigger asChild>
+                            <Button size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground">
+                                বকেয়া পরিশোধ করুন
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>বকেয়া পরিশোধ করুন</DialogTitle>
+                                <DialogDescription>
+                                    আপনার বর্তমান বকেয়া {formatCurrency(customer.dueAmount)}। কত টাকা পেমেন্ট করতে চান তা লিখুন।
+                                </DialogDescription>
+                            </DialogHeader>
+                            <Form {...paymentForm}>
+                                <form onSubmit={paymentForm.handleSubmit(onPaymentSubmit)} className="space-y-4 py-4">
+                                    <FormField
+                                        control={paymentForm.control}
+                                        name="amount"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>টাকার পরিমাণ</FormLabel>
+                                                <FormControl>
+                                                    <Input type="number" step="any" placeholder="টাকার পরিমাণ" {...field} />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <DialogFooter>
+                                        <Button type="submit" className="w-full" disabled={isPaying}>
+                                            {isPaying ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" /> প্রসেসিং হচ্ছে...</>) : (`বিকাশ-এ পেমেন্ট করুন`)}
+                                        </Button>
+                                    </DialogFooter>
+                                </form>
+                            </Form>
+                        </DialogContent>
+                    </Dialog>
                 </div>
                 )}
             </CardContent>
