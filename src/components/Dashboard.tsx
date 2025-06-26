@@ -140,7 +140,7 @@ export default function Dashboard() {
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">মোট গ্রাহক</CardTitle>
             <Image
-              src="https://cdn-icons-gif.freepik.com/10051/10051272.gif"
+              src="https://cdn-icons-png.freepik.com/512/13530/13530383.png"
               alt="Total Customers"
               width={24}
               height={24}
