@@ -191,7 +191,7 @@ export default function Dashboard() {
             ) : (
               <Send className="h-8 w-8 text-primary" />
             )}
-            <span>Test Reminders</span>
+            <span>রিমাইন্ডার টেস্ট</span>
           </Button>
         </CardContent>
       </Card>
