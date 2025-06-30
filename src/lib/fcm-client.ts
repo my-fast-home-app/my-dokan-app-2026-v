@@ -1,7 +1,7 @@
 'use client';
 import { getMessaging, getToken } from 'firebase/messaging';
 import { app, db } from './firebase';
-import { doc, updateDoc, arrayUnion } from 'firebase/firestore';
+import { doc, setDoc, arrayUnion } from 'firebase/firestore';
 
 export const requestNotificationPermissionAndSaveToken = async (customerId: string) => {
     if (!app || !db || typeof window === 'undefined' || !('Notification' in window)) {
@@ -22,9 +22,11 @@ export const requestNotificationPermissionAndSaveToken = async (customerId: stri
                 console.log('FCM Token:', currentToken);
                 // Save the token to Firestore
                 const customerRef = doc(db, 'customers', customerId);
-                await updateDoc(customerRef, {
+                // Use setDoc with merge: true to prevent an error if the document
+                // was deleted between the time the page loaded and this function was called.
+                await setDoc(customerRef, {
                     fcmTokens: arrayUnion(currentToken),
-                });
+                }, { merge: true });
                 console.log('FCM token saved for customer:', customerId);
             } else {
                 console.log('No registration token available. Request permission to generate one.');
