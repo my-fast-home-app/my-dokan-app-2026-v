@@ -6,38 +6,27 @@ import admin from 'firebase-admin';
 import { sendTelegramMessage } from '@/services/telegram';
 import { formatCurrency } from '@/lib/utils';
 
-// Helper function to delete a collection in batches.
-// This is necessary to avoid exceeding memory limits on large collections.
+// A more robust, iterative approach to deleting subcollections.
+// This avoids recursion and potential stack depth issues in serverless environments.
 async function deleteCollection(collectionRef: admin.firestore.CollectionReference, batchSize: number) {
-    const query = collectionRef.limit(batchSize);
+    const query = collectionRef.orderBy('__name__').limit(batchSize);
 
-    return new Promise<void>((resolve, reject) => {
-        deleteQueryBatch(query, resolve).catch(reject);
-    });
-}
+    while (true) {
+        const snapshot = await query.get();
+        if (snapshot.empty) {
+            // When there are no documents left, we are done
+            break;
+        }
 
-async function deleteQueryBatch(query: admin.firestore.Query, resolve: () => void) {
-    const snapshot = await query.get();
-
-    // When there are no documents left, we are done
-    if (snapshot.size === 0) {
-        resolve();
-        return;
+        // Delete documents in a batch
+        const batch = adminDb.batch();
+        snapshot.docs.forEach((doc) => {
+            batch.delete(doc.ref);
+        });
+        await batch.commit();
     }
-
-    // Delete documents in a batch
-    const batch = adminDb.batch();
-    snapshot.docs.forEach((doc) => {
-        batch.delete(doc.ref);
-    });
-    await batch.commit();
-
-    // Recurse on the next process tick, to avoid
-    // exploding the stack.
-    process.nextTick(() => {
-        deleteQueryBatch(query, resolve);
-    });
 }
+
 
 export async function POST(request: Request) {
     try {
@@ -51,30 +40,33 @@ export async function POST(request: Request) {
         const customerDoc = await customerRef.get();
         const customerData = customerDoc.exists ? customerDoc.data() : null;
 
-        // 1. Delete from Firebase Auth
+        // 1. Delete all subcollections from Firestore first.
+        // This is safer in case of partial failures.
+        const subcollections = ['works', 'payments', 'notifications'];
+        for (const subcollection of subcollections) {
+            const subcollectionRef = customerRef.collection(subcollection);
+            await deleteCollection(subcollectionRef, 200);
+        }
+        
+        // 2. Then, delete the customer document itself.
+        await customerRef.delete();
+        
+        // 3. Finally, attempt to delete the auth user.
+        // We do this last because it's the most likely to fail if the user was created improperly,
+        // but we still want the Firestore data gone.
         const customerEmail = `+88${phone}@customer.lekhajokha`;
         try {
             const userRecord = await admin.auth().getUserByEmail(customerEmail);
             await admin.auth().deleteUser(userRecord.uid);
         } catch (error: any) {
             // If the user is not found, it's not an error in this context.
-            // For any other auth errors, we'll log it and proceed anyway,
-            // as deleting the customer data is the primary goal.
+            // For any other auth errors, we'll log it. The main goal (data deletion) is complete.
             if (error.code !== 'auth/user-not-found') {
-                console.error('Could not delete Firebase Auth user. This might result in an orphaned auth account.', error);
+                console.error(`Could not delete Firebase Auth user for ${customerEmail}. This might result in an orphaned auth account.`, error);
             }
         }
 
-        // 2. Delete all subcollections from Firestore
-        const subcollections = ['works', 'payments', 'notifications'];
-        for (const subcollection of subcollections) {
-            const subcollectionRef = customerRef.collection(subcollection);
-            await deleteCollection(subcollectionRef, 200); // Use a batch size of 200
-        }
-        
-        // 3. Finally, delete the customer document itself
-        await customerRef.delete();
-
+        // 4. Send notification on success.
         if (customerData) {
             const message = `*🗑️ গ্রাহক ডিলিট করা হয়েছে*\n\nএকজন অ্যাডমিন এইমাত্র একজন গ্রাহককে সিস্টেম থেকে মুছে দিয়েছেন:\n\n*👤 নাম:* ${customerData.name}\n*📞 ফোন:* \`+88${customerData.phone}\`\n*💵 মোট বকেয়া:* ${formatCurrency(customerData.dueAmount)}\n*💰 মোট পরিশোধিত:* ${formatCurrency(customerData.totalPaid)}`;
             await sendTelegramMessage(message);
