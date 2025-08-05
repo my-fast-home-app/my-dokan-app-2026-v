@@ -26,7 +26,10 @@ export default function Dashboard() {
   const [isTestingReminders, setIsTestingReminders] = useState(false);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+        setLoading(false);
+        return;
+    }
 
     setLoading(true);
     const q = query(collection(db, 'customers'), where('userId', '==', user.uid));
@@ -82,10 +85,14 @@ export default function Dashboard() {
       }
 
       setLoading(false);
+    }, (error) => {
+      console.error("Error fetching dashboard data:", error);
+      toast({ title: "Error", description: "Failed to load dashboard data.", variant: "destructive" });
+      setLoading(false);
     });
 
     return () => unsubscribe();
-  }, [user]);
+  }, [user, toast]);
 
   const stats = useMemo(() => {
     const totalDue = customers.reduce((acc, customer) => acc + (customer.dueAmount ?? 0), 0);
@@ -257,3 +264,5 @@ export default function Dashboard() {
     </div>
   );
 }
+
+    
