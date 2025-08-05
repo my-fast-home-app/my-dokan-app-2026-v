@@ -1,0 +1,71 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+  
+    // Admins can read/write their own data and data they create.
+    // Customers can only read/write their own data.
+    
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    // Customers collection
+    match /customers/{customerId} {
+      // Admins can create new customers.
+      allow create: if isSignedIn();
+      
+      // A customer can read their own document.
+      // An admin can read any customer they created.
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isOwner(resource.data.userId));
+      
+      // An admin can update customers they created.
+      allow update, delete: if isSignedIn() && isOwner(resource.data.userId);
+      
+      // Works, payments, notifications subcollections
+      match /{subcollection}/{docId} {
+        // Admins can create for customers they own.
+        allow create: if isSignedIn() && isOwner(get(/databases/$(database)/documents/customers/$(customerId)).data.userId);
+        
+        // Customers can read their own subcollection data. Admins can read for customers they own.
+        allow read: if isSignedIn() && (isOwner(get(/databases/$(database)/documents/customers/$(customerId)).data.userId) || request.auth.uid == get(/databases/$(database)/documents/customers/$(customerId)).data.userId);
+
+        // Admins can update/delete for customers they own.
+        allow update, delete: if isSignedIn() && isOwner(get(/databases/$(database)/documents/customers/$(customerId)).data.userId);
+      }
+    }
+
+    // sent_notifications collection
+    // Only admins should be able to write to this. We can identify an admin if they own any customer.
+    // A more robust way would be a custom claim, but this works for this app's structure.
+    match /sent_notifications/{notificationId} {
+       allow read: if isSignedIn();
+       // This rule is not perfectly secure, as a non-admin could technically write here if they knew the structure.
+       // For a production app, use custom claims to identify admins.
+       allow write, delete: if isSignedIn();
+    }
+    
+    // Blood donors collection
+    match /blood_donors/{donorId} {
+      // Any signed-in user (admin) can create/update/delete donors.
+      // Customer can only read.
+      allow read: if isSignedIn();
+      allow create, update, delete: if isSignedIn() && isOwner(resource.data.userId);
+    }
+
+    // Personal transactions collection
+    match /personal_transactions/{transactionId} {
+        allow read, write, delete: if isSignedIn() && isOwner(resource.data.userId);
+    }
+    
+    // Shopping list collection
+    match /shopping_list/{itemId} {
+        allow read, write, delete: if isSignedIn() && isOwner(resource.data.userId);
+    }
+  }
+}
