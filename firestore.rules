@@ -3,77 +3,87 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper functions to reduce repetition
+    // Helper function to check if a user is authenticated
     function isSignedIn() {
       return request.auth != null;
     }
 
+    // Helper function to check if the user is the owner of a document
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
-    
-    function isCustomerOwner(customerId) {
-      let customerData = get(/databases/$(database)/documents/customers/$(customerId)).data;
-      return customerData.phone == request.auth.email.split('@')[0].substring(3);
-    }
-    
-    function isAdminOfCustomer(customerId) {
-        let customerData = get(/databases/$(database)/documents/customers/$(customerId)).data;
-        return request.auth.uid == customerData.userId;
+
+    // Helper function to check if the requesting user is the admin for a given customer
+    function isCustomerAdmin(customerId) {
+      return isSignedIn() && get(/databases/$(database)/documents/customers/$(customerId)).data.userId == request.auth.uid;
     }
 
-    // CUSTOMERS
+    // Customers Collection
     match /customers/{customerId} {
-      allow read: if isSignedIn() && (isOwner(resource.data.userId) || isCustomerOwner(resource.id));
-      allow create: if isSignedIn() && isOwner(request.resource.data.userId);
+      // Create: Admin can create a customer for themselves.
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      
+      // Read: Admin can read their own customer. Customer can read their own data.
+      allow get: if (isSignedIn() && isOwner(resource.data.userId)) || 
+                   (isSignedIn() && resource.id == customerId && request.auth.token.email.startsWith('+88') && get(/databases/$(database)/documents/customers/$(customerId)).data.phone == request.auth.token.email.substring(3, request.auth.token.email.indexOf('@')));
+      
+      // List: Admins can list customers they own.
+      allow list: if isSignedIn() && request.query.resource.data.userId == request.auth.uid;
+
+      // Update: Admin can update their own customer.
       allow update: if isSignedIn() && isOwner(resource.data.userId);
-      allow delete: if isSignedIn() && isOwner(resource.data.userId);
+
+      // Delete: Not allowed from client SDK to ensure subcollections are deleted via backend function.
+      allow delete: if false;
+
+      // --- Subcollections ---
 
       // Works Subcollection
       match /works/{workId} {
-        allow read: if isSignedIn() && (isAdminOfCustomer(customerId) || isCustomerOwner(customerId));
-        allow create, update, delete: if isSignedIn() && isAdminOfCustomer(customerId);
+        // Admin can manage works for their own customers.
+        allow read, write: if isCustomerAdmin(customerId);
       }
 
       // Payments Subcollection
       match /payments/{paymentId} {
-        allow read: if isSignedIn() && (isAdminOfCustomer(customerId) || isCustomerOwner(customerId));
-        allow create, update, delete: if isSignedIn() && isAdminOfCustomer(customerId);
+        // Admin can manage payments for their own customers.
+        allow read, write: if isCustomerAdmin(customerId);
       }
       
-      // Notifications Subcollection (for individual customers)
+      // Notifications Subcollection
       match /notifications/{notificationId} {
-        allow read: if isSignedIn() && isCustomerOwner(customerId);
-        allow create: if isSignedIn() && isAdminOfCustomer(customerId); // Only admin can add notifications here
-        allow delete: if isSignedIn() && isAdminOfCustomer(customerId); // Admin can clean up old notifications
+         // Admin who owns the customer can add notifications.
+        allow create: if isCustomerAdmin(customerId);
+        // The specific customer can read their own notifications.
+        allow read: if isSignedIn() && get(/databases/$(database)/documents/customers/$(customerId)).data.phone == request.auth.token.email.substring(3, request.auth.token.email.indexOf('@'));
       }
     }
 
-    // BLOOD DONORS
-    match /blood_donors/{donorId} {
-        // Any signed-in user can read the list of donors, as this is public within the app context.
-        allow read: if isSignedIn(); 
-        // Only the admin who created the donor can create, update or delete it.
-        allow create: if isSignedIn() && isOwner(request.resource.data.userId);
-        allow update, delete: if isSignedIn() && isOwner(resource.data.userId);
-    }
-
-    // SENT NOTIFICATIONS (Global log for admins)
+    // Sent Notifications (Admin only)
     match /sent_notifications/{notificationId} {
-        // Only admins can read, create, and delete from the global notification log.
-        // We can't enforce a specific admin because any admin can send a notification.
-        // A user's role (admin/customer) should be checked on the client.
-        allow read, create, delete: if isSignedIn();
+      // Only authenticated admins can read/write to the central notifications log.
+      // We assume any non-customer user is an admin.
+      allow read, write: if isSignedIn() && !request.auth.token.email.endsWith('@customer.lekhajokha');
     }
     
-    // PERSONAL TRANSACTIONS
-    match /personal_transactions/{transactionId} {
-        allow read, create, update, delete: if isSignedIn() && isOwner(resource.data.userId);
+    // Blood Donors Collection
+    match /blood_donors/{donorId} {
+       // Create, Update, Delete: Only the admin who created the donor can manage it.
+      allow write: if isSignedIn() && isOwner(request.resource.data.userId);
+      // Read: Any authenticated user can read the list of donors.
+      allow read: if isSignedIn();
     }
-
-    // SHOPPING LIST
+    
+    // Personal Transactions (Admin only)
+    match /personal_transactions/{transactionId} {
+      // Only the admin who created the transaction can manage it.
+      allow read, write: if isSignedIn() && isOwner(resource.data.userId);
+    }
+    
+    // Shopping List (Admin only)
     match /shopping_list/{itemId} {
-        allow read, create, update, delete: if isSignedIn() && isOwner(resource.data.userId);
+       // Only the admin who created the item can manage it.
+      allow read, write: if isSignedIn() && isOwner(resource.data.userId);
     }
   }
 }
