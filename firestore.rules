@@ -3,87 +3,77 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper function to check if a user is authenticated
+    // Helper functions to reduce repetition
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Helper function to check if the user is the owner of a document
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
 
-    // Helper function to check if the requesting user is the admin for a given customer
-    function isCustomerAdmin(customerId) {
-      return isSignedIn() && get(/databases/$(database)/documents/customers/$(customerId)).data.userId == request.auth.uid;
+    function isCustomerOwner(customerId) {
+      return get(/databases/$(database)/documents/customers/$(customerId)).data.userId == request.auth.uid;
     }
 
-    // Customers Collection
+    function isCustomer(customerId) {
+        let customerPhone = request.auth.email.split('@')[0];
+        let storedPhone = get(/databases/$(database)/documents/customers/$(customerId)).data.phone;
+        return customerPhone == "+88" + storedPhone;
+    }
+
+    // CUSTOMERS
     match /customers/{customerId} {
-      // Create: Admin can create a customer for themselves.
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      
-      // Read: Admin can read their own customer. Customer can read their own data.
-      allow get: if (isSignedIn() && isOwner(resource.data.userId)) || 
-                   (isSignedIn() && resource.id == customerId && request.auth.token.email.startsWith('+88') && get(/databases/$(database)/documents/customers/$(customerId)).data.phone == request.auth.token.email.substring(3, request.auth.token.email.indexOf('@')));
-      
-      // List: Admins can list customers they own.
-      allow list: if isSignedIn() && request.query.resource.data.userId == request.auth.uid;
+      allow read: if isSignedIn() && (isOwner(resource.data.userId) || isCustomer(customerId));
+      allow create: if isSignedIn() && isOwner(request.resource.data.userId);
+      allow update, delete: if isSignedIn() && isOwner(resource.data.userId);
 
-      // Update: Admin can update their own customer.
-      allow update: if isSignedIn() && isOwner(resource.data.userId);
-
-      // Delete: Not allowed from client SDK to ensure subcollections are deleted via backend function.
-      allow delete: if false;
-
-      // --- Subcollections ---
-
-      // Works Subcollection
+      // Works and Payments subcollections
       match /works/{workId} {
-        // Admin can manage works for their own customers.
-        allow read, write: if isCustomerAdmin(customerId);
+        allow read: if isSignedIn() && (isCustomerOwner(customerId) || isCustomer(customerId));
+        allow create, update, delete: if isSignedIn() && isCustomerOwner(customerId);
       }
 
-      // Payments Subcollection
       match /payments/{paymentId} {
-        // Admin can manage payments for their own customers.
-        allow read, write: if isCustomerAdmin(customerId);
+        allow read: if isSignedIn() && (isCustomerOwner(customerId) || isCustomer(customerId));
+        allow create, update, delete: if isSignedIn() && isCustomerOwner(customerId);
       }
       
-      // Notifications Subcollection
+      // Notifications subcollection (for customers)
       match /notifications/{notificationId} {
-         // Admin who owns the customer can add notifications.
-        allow create: if isCustomerAdmin(customerId);
-        // The specific customer can read their own notifications.
-        allow read: if isSignedIn() && get(/databases/$(database)/documents/customers/$(customerId)).data.phone == request.auth.token.email.substring(3, request.auth.token.email.indexOf('@'));
+        allow read: if isSignedIn() && isCustomer(customerId);
+        // Notifications are written by the server, but we allow create for the FCM token update.
+        allow create, update: if isSignedIn(); 
+        allow delete: if isSignedIn() && (isCustomerOwner(customerId) || isCustomer(customerId));
       }
     }
 
-    // Sent Notifications (Admin only)
+    // SENT NOTIFICATIONS (Admin only)
     match /sent_notifications/{notificationId} {
-      // Only authenticated admins can read/write to the central notifications log.
-      // We assume any non-customer user is an admin.
-      allow read, write: if isSignedIn() && !request.auth.token.email.endsWith('@customer.lekhajokha');
+        allow read, create, delete: if isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
     }
     
-    // Blood Donors Collection
+    // BLOOD DONORS (Admin can manage, their customers can read)
     match /blood_donors/{donorId} {
-       // Create, Update, Delete: Only the admin who created the donor can manage it.
-      allow write: if isSignedIn() && isOwner(request.resource.data.userId);
-      // Read: Any authenticated user can read the list of donors.
-      allow read: if isSignedIn();
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() && isOwner(request.resource.data.userId);
+        allow update, delete: if isSignedIn() && isOwner(resource.data.userId);
     }
     
-    // Personal Transactions (Admin only)
+    // PERSONAL TRANSACTIONS (Admin only)
     match /personal_transactions/{transactionId} {
-      // Only the admin who created the transaction can manage it.
-      allow read, write: if isSignedIn() && isOwner(resource.data.userId);
+        allow read, create, update, delete: if isSignedIn() && isOwner(resource.data.userId);
     }
-    
-    // Shopping List (Admin only)
+
+    // SHOPPING LIST (Admin only)
     match /shopping_list/{itemId} {
-       // Only the admin who created the item can manage it.
-      allow read, write: if isSignedIn() && isOwner(resource.data.userId);
+        allow read, create, update, delete: if isSignedIn() && isOwner(resource.data.userId);
+    }
+
+    // Users collection to identify admins
+    match /users/{userId} {
+        allow read: if isOwner(userId);
+        allow write: if isOwner(userId); 
     }
   }
 }
