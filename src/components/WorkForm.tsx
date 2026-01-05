@@ -222,7 +222,7 @@ export default function WorkForm({ children, customer, work, onSuccess }: WorkFo
                   <FormItem>
                     <FormLabel>Initial Payment (Optional)</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="e.g., 5000" {...field} value={field.value ?? ''} />
+                      <Input type="number" placeholder="e.g., 5000" {...field} value={field.value ?? 0} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
