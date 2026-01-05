@@ -16,6 +16,11 @@ interface ActionResult {
 }
 
 export async function sendPushNotificationToAll(payload: NotificationPayload): Promise<ActionResult> {
+    if (!adminDb) {
+        const errorMessage = 'Firebase Admin SDK is not initialized. Push notifications are disabled.';
+        console.error(errorMessage);
+        return { success: false, message: errorMessage };
+    }
     try {
         const customersSnapshot = await adminDb.collection('customers').get();
         if (customersSnapshot.empty) {
@@ -103,6 +108,11 @@ export async function sendPushNotificationToAll(payload: NotificationPayload): P
 export async function deleteSentNotification(notificationId: string): Promise<ActionResult> {
     if (!notificationId) {
         return { success: false, message: 'Notification ID is required.' };
+    }
+    if (!adminDb) {
+        const errorMessage = 'Firebase Admin SDK is not initialized. Deletion is disabled.';
+        console.error(errorMessage);
+        return { success: false, message: errorMessage };
     }
 
     try {

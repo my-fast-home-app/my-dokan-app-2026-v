@@ -5,6 +5,9 @@ import { adminDb } from '@/lib/firebase-admin';
 import admin from 'firebase-admin';
 
 export async function POST(request: Request) {
+    if (!adminDb) {
+        return NextResponse.json({ error: 'Firebase Admin is not configured. Cannot update phone.' }, { status: 500 });
+    }
     try {
         const { customerId, oldPhone, newPhone } = await request.json();
 

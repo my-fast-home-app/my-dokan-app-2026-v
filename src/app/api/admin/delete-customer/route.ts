@@ -7,6 +7,10 @@ import { sendTelegramMessage } from '@/services/telegram';
 import { formatCurrency } from '@/lib/utils';
 
 async function deleteCollection(collectionPath: string, batchSize: number) {
+    if (!adminDb) {
+        console.error("Firebase Admin is not initialized. Cannot delete collection.");
+        return;
+    }
     const collectionRef = adminDb.collection(collectionPath);
     const query = collectionRef.orderBy('__name__').limit(batchSize);
 
@@ -16,6 +20,11 @@ async function deleteCollection(collectionPath: string, batchSize: number) {
 }
 
 async function deleteQueryBatch(query: admin.firestore.Query, resolve: (value: unknown) => void) {
+    if (!adminDb) {
+        console.error("Firebase Admin is not initialized. Cannot delete batch.");
+        resolve(true); // Resolve to not block the process
+        return;
+    }
     const snapshot = await query.get();
 
     if (snapshot.size === 0) {
@@ -40,6 +49,9 @@ async function deleteQueryBatch(query: admin.firestore.Query, resolve: (value: u
 
 
 export async function POST(request: Request) {
+    if (!adminDb) {
+        return NextResponse.json({ error: 'Firebase Admin is not configured. Cannot delete customer.' }, { status: 500 });
+    }
     try {
         const { customerId, phone } = await request.json();
 

@@ -36,6 +36,14 @@ export async function GET(request: Request) {
     redirectUrl.searchParams.set('paymentID', paymentID || 'none');
 
     if (status === 'success' && paymentID) {
+        if (!adminDb) {
+            const errorMsg = 'Firebase Admin is not initialized. Cannot process payment.';
+            console.error(errorMsg);
+            redirectUrl.searchParams.set('status', 'failure');
+            redirectUrl.searchParams.set('error', errorMsg);
+            return NextResponse.redirect(redirectUrl);
+        }
+
         try {
             const id_token = await getBkashToken();
 

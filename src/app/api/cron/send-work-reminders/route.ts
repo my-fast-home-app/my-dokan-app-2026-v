@@ -5,6 +5,9 @@ import type { Work, Customer } from '@/lib/types';
 import admin from 'firebase-admin';
 
 export async function GET(request: Request) {
+    if (!adminDb) {
+        return NextResponse.json({ error: 'Firebase Admin is not configured. Cannot send reminders.' }, { status: 500 });
+    }
     try {
         const customersSnapshot = await adminDb.collection('customers').get();
 

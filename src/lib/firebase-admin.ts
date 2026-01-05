@@ -1,43 +1,53 @@
 import admin from 'firebase-admin';
 
-if (!admin.apps.length) {
+let adminDb: admin.firestore.Firestore | null = null;
+let initialized = false;
+
+if (!admin.apps.length && !initialized) {
+  initialized = true;
   const serviceAccountString = process.env.FIREBASE_ADMIN_SDK_CONFIG;
 
   if (!serviceAccountString) {
-    throw new Error(
-      'CRITICAL: FIREBASE_ADMIN_SDK_CONFIG environment variable is not set. The application cannot start without it.'
+    console.warn(
+      'WARNING: FIREBASE_ADMIN_SDK_CONFIG is not set. Admin features will be disabled.'
     );
-  }
+  } else {
+    try {
+      // Basic check to see if it's a JSON string before parsing
+      if (serviceAccountString.trim().startsWith('{')) {
+        const serviceAccount = JSON.parse(serviceAccountString);
+        
+        if (serviceAccount.private_key) {
+            serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n').trim();
+        }
 
-  try {
-    const serviceAccount = JSON.parse(serviceAccountString);
-    
-    if (serviceAccount.private_key) {
-        // The key from the env var needs its escaped newlines (`\n`) converted to actual newlines.
-        // We also trim it to remove any potential leading/trailing whitespace which can cause parsing errors.
-        serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n').trim();
+        const projectId = serviceAccount.project_id;
+
+        if (!projectId) {
+            throw new Error('CRITICAL: project_id not found in FIREBASE_ADMIN_SDK_CONFIG.');
+        }
+
+        admin.initializeApp({
+          credential: admin.credential.cert(serviceAccount),
+          projectId: projectId,
+        });
+        
+        adminDb = admin.firestore();
+      } else {
+         console.warn(
+          'WARNING: FIREBASE_ADMIN_SDK_CONFIG is not a valid JSON. Admin features will be disabled.'
+        );
+      }
+    } catch (e: any) {
+      console.error(
+        'CRITICAL: Failed to parse or initialize Firebase Admin SDK. Please ensure FIREBASE_ADMIN_SDK_CONFIG in your .env file is a valid, single-line JSON string.',
+        e.message
+      );
     }
-
-    // The project ID from the service account is the single source of truth for the backend.
-    // Do not use the client-side env var here to avoid any potential mismatches.
-    const projectId = serviceAccount.project_id;
-
-    if (!projectId) {
-        throw new Error('CRITICAL: project_id not found in FIREBASE_ADMIN_SDK_CONFIG.');
-    }
-
-    admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount),
-      projectId: projectId,
-    });
-  } catch (e: any) {
-    console.error(
-      'CRITICAL: Failed to parse or initialize Firebase Admin SDK. Please ensure FIREBASE_ADMIN_SDK_CONFIG in your .env file is a valid, single-line JSON string.'
-    );
-    // Re-throw the original error to halt execution and provide a clear stack trace.
-    throw e;
   }
+} else if (admin.apps.length > 0) {
+    adminDb = admin.firestore();
 }
 
-// This line will only be reached if initializeApp() was successful.
-export const adminDb = admin.firestore();
+// Export adminDb, but it could be null if initialization failed
+export { adminDb };
