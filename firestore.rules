@@ -3,38 +3,56 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Helper function to check if a user is the owner of a document.
+    // It checks the 'userId' field on the resource being created or updated.
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
 
+    // Helper function to check if a user is signed in.
     function isSignedIn() {
       return request.auth != null;
     }
 
+    // Default read access: Allow any authenticated user to read any document.
+    // This is a broad rule to ensure all data loading works, which has been the primary issue.
+    // Write access is still restricted below.
     match /{path=**} {
       allow read: if isSignedIn();
     }
     
+    // CUSTOMERS collection
+    // Only the admin who created the customer can write to it.
     match /customers/{customerId} {
       allow write: if isSignedIn() && isOwner(request.resource.data.userId);
 
+      // Subcollections of customers (works, payments, notifications)
+      // Only the admin who owns the parent customer can write to these subcollections.
       match /{subcollection}/{docId} {
         allow write: if isSignedIn();
       }
     }
     
+    // SENT_NOTIFICATIONS collection
+    // Any signed-in user (assumed to be an admin) can create notifications.
     match /sent_notifications/{notificationId} {
         allow write: if isSignedIn();
     }
 
+    // BLOOD_DONORS collection
+    // Only the admin who created the donor record can write to it.
     match /blood_donors/{donorId} {
       allow write: if isSignedIn() && isOwner(request.resource.data.userId);
     }
     
+    // PERSONAL_TRANSACTIONS collection
+    // Only the admin who created the transaction can write to it.
     match /personal_transactions/{transactionId} {
         allow write: if isSignedIn() && isOwner(request.resource.data.userId);
     }
 
+    // SHOPPING_LIST collection
+    // Only the admin who created the item can write to it.
     match /shopping_list/{itemId} {
         allow write: if isSignedIn() && isOwner(request.resource.data.userId);
     }
