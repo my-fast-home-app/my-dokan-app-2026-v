@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, ChangeEvent, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { db, auth } from '@/lib/firebase';
 import { collection, addDoc, doc, setDoc } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { useAuth } from './AuthProvider';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,7 +22,10 @@ import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
 import type { Customer } from '@/lib/types';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Upload } from 'lucide-react';
+import Image from 'next/image';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -29,6 +33,7 @@ const formSchema = z.object({
   address: z.string().min(3, 'Address is required.'),
   notes: z.string().optional(),
   password: z.string().optional(),
+  photo: z.any().optional(),
 }).refine(data => {
     // If a password is provided, it must be at least 6 characters.
     return !data.password || data.password.length >= 6;
@@ -48,6 +53,8 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(customer?.photoURL || null);
+  const storage = getStorage();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -57,8 +64,39 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
       address: customer?.address ?? '',
       notes: customer?.notes ?? '',
       password: '',
+      photo: undefined,
     },
   });
+
+  useEffect(() => {
+    if (customer?.photoURL) {
+      setImagePreview(customer.photoURL);
+    } else {
+      setImagePreview(null);
+    }
+    form.reset({
+      name: customer?.name ?? '',
+      phone: customer?.phone ?? '',
+      address: customer?.address ?? '',
+      notes: customer?.notes ?? '',
+      password: '',
+      photo: undefined,
+    });
+  }, [customer, form]);
+
+  const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      form.setValue('photo', file);
+      setImagePreview(URL.createObjectURL(file));
+    }
+  };
+
+  const uploadPhoto = async (file: File, customerId: string): Promise<string> => {
+    const storageRef = ref(storage, `customer_photos/${customerId}/${file.name}`);
+    await uploadBytes(storageRef, file);
+    return getDownloadURL(storageRef);
+  };
   
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!adminUser || !auth) {
@@ -68,9 +106,15 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
     setLoading(true);
 
     try {
+      let photoURL = customer?.photoURL || '';
+
       if (customer) {
         // Edit existing customer
         const cleanedNewPhone = values.phone.replace(/\D/g, '');
+
+        if (values.photo) {
+          photoURL = await uploadPhoto(values.photo, customer.id);
+        }
 
         // 1. Update phone number via API if it has changed
         if (cleanedNewPhone !== customer.phone) {
@@ -92,8 +136,8 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
         
         // 2. Update other customer details in Firestore
         const customerRef = doc(db, 'customers', customer.id);
-        const { password, phone, ...otherData } = values; // Exclude password and phone
-        await setDoc(customerRef, otherData, { merge: true });
+        const { password, phone, photo, ...otherData } = values; // Exclude password and phone
+        await setDoc(customerRef, { ...otherData, photoURL }, { merge: true });
 
         toast({ title: 'Success', description: 'Customer updated successfully.' });
 
@@ -103,13 +147,20 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
         const cleanedPhone = values.phone.replace(/\D/g, '');
         const customerEmail = `+88${cleanedPhone}@customer.lekhajokha`;
         
-        await createUserWithEmailAndPassword(auth, customerEmail, password);
+        const userCredential = await createUserWithEmailAndPassword(auth, customerEmail, password);
+        const newCustomerId = userCredential.user.uid;
         
-        const { password: _password, ...customerData } = values;
-        await addDoc(collection(db, 'customers'), {
+        if (values.photo) {
+          photoURL = await uploadPhoto(values.photo, newCustomerId);
+        }
+        
+        const { password: _password, photo, ...customerData } = values;
+        await setDoc(doc(db, 'customers', newCustomerId), {
           ...customerData,
+          id: newCustomerId,
           phone: cleanedPhone,
           userId: adminUser.uid,
+          photoURL,
           totalBilled: 0,
           totalPaid: 0,
           dueAmount: 0,
@@ -118,6 +169,7 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
         toast({ title: 'Success', description: 'Customer added successfully.' });
       }
       form.reset();
+      setImagePreview(null);
       onSuccess?.();
       setOpen(false);
     } catch (error: any) {
@@ -148,6 +200,35 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+            <div className="flex flex-col items-center gap-4">
+                <Avatar className="h-24 w-24">
+                    <AvatarImage src={imagePreview || undefined} alt="Customer photo" />
+                    <AvatarFallback>{customer?.name?.substring(0, 2).toUpperCase() || '??'}</AvatarFallback>
+                </Avatar>
+                <FormField
+                control={form.control}
+                name="photo"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel htmlFor="photo-upload" className="cursor-pointer inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline">
+                        <Upload className="h-4 w-4" />
+                        <span>{imagePreview ? 'Change Photo' : 'Upload Photo'}</span>
+                    </FormLabel>
+                    <FormControl>
+                        <Input
+                        id="photo-upload"
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        onChange={handleImageChange}
+                        disabled={loading}
+                        />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+            </div>
             <FormField
               control={form.control}
               name="name"

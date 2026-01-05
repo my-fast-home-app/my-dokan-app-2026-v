@@ -13,6 +13,7 @@ import { Skeleton } from './ui/skeleton';
 import { formatCurrency } from '@/lib/utils';
 import CustomerForm from './CustomerForm';
 import { Button } from './ui/button';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 
 export default function CustomerList() {
   const { user } = useAuth();
@@ -30,6 +31,7 @@ export default function CustomerList() {
       querySnapshot.forEach((doc) => {
         customersData.push({ id: doc.id, ...doc.data() } as Customer);
       });
+      customersData.sort((a, b) => a.name.localeCompare(b.name));
       setCustomers(customersData);
       setLoading(false);
     });
@@ -72,8 +74,13 @@ export default function CustomerList() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {loading && Array.from({ length: 8 }).map((_, i) => (
             <Card key={i} className="p-4 space-y-3">
-              <Skeleton className="h-6 w-3/4" />
-              <Skeleton className="h-4 w-1/2" />
+              <div className="flex items-center gap-4">
+                <Skeleton className="h-12 w-12 rounded-full" />
+                <div className="space-y-2">
+                    <Skeleton className="h-4 w-[150px]" />
+                    <Skeleton className="h-4 w-[100px]" />
+                </div>
+              </div>
               <Skeleton className="h-4 w-full" />
             </Card>
           ))}
@@ -84,14 +91,20 @@ export default function CustomerList() {
               onClick={() => router.push(`/admin/customers/${customer.id}`)}
             >
               <div>
-                <div className="flex items-start justify-between">
-                  <h3 className="font-bold text-lg font-headline">{customer.name}</h3>
-                  <div className={`text-xs font-bold p-1 rounded ${customer.dueAmount > 0 ? 'text-destructive-foreground bg-destructive/80' : 'text-green-800 bg-green-200'}`}>
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-12 w-12">
+                    <AvatarImage src={customer.photoURL} alt={customer.name} />
+                    <AvatarFallback>{customer.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <h3 className="font-bold text-lg font-headline">{customer.name}</h3>
+                    <p className="text-sm text-muted-foreground">{customer.phone}</p>
+                  </div>
+                   <div className={`ml-auto text-xs font-bold p-1 rounded ${customer.dueAmount > 0 ? 'text-destructive-foreground bg-destructive/80' : 'text-green-800 bg-green-200'}`}>
                     {customer.dueAmount > 0 ? 'DUE' : 'PAID'}
                   </div>
                 </div>
-                <p className="text-sm text-muted-foreground">{customer.phone}</p>
-                <p className="text-sm text-muted-foreground truncate">{customer.address}</p>
+                <p className="text-sm text-muted-foreground mt-2 truncate">{customer.address}</p>
               </div>
               <div className="mt-4 border-t pt-2">
                 <div className="text-sm">Due: <span className="font-bold">{formatCurrency(customer.dueAmount)}</span></div>

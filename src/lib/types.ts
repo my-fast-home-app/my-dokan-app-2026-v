@@ -9,6 +9,7 @@ export interface Customer {
   phone: string;
   address: string;
   notes?: string;
+  photoURL?: string;
   totalBilled: number;
   totalPaid: number;
   dueAmount: number;

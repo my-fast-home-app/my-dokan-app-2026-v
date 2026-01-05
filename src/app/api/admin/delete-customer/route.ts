@@ -3,6 +3,7 @@
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import admin from 'firebase-admin';
+import { getStorage, ref, deleteObject } from "firebase/storage";
 import { sendTelegramMessage } from '@/services/telegram';
 import { formatCurrency } from '@/lib/utils';
 
@@ -51,12 +52,13 @@ export async function POST(request: Request) {
         // 2. Then, delete the customer document itself.
         await customerRef.delete();
         
-        // 3. Finally, attempt to delete the auth user.
+        // 3. Attempt to delete the auth user.
         // We do this last because it's the most likely to fail if the user was created improperly,
         // but we still want the Firestore data gone.
+        let userRecord;
         const customerEmail = `+88${phone}@customer.lekhajokha`;
         try {
-            const userRecord = await admin.auth().getUserByEmail(customerEmail);
+            userRecord = await admin.auth().getUserByEmail(customerEmail);
             await admin.auth().deleteUser(userRecord.uid);
         } catch (error: any) {
             // If the user is not found, it's not an error in this context.
@@ -65,8 +67,21 @@ export async function POST(request: Request) {
                 console.error(`Could not delete Firebase Auth user for ${customerEmail}. This might result in an orphaned auth account.`, error);
             }
         }
+        
+        // 4. Delete photo from storage if it exists
+        if(customerData?.photoURL){
+            try {
+                const storage = getStorage();
+                const photoRef = ref(storage, customerData.photoURL);
+                await deleteObject(photoRef);
+            } catch (storageError: any) {
+                 if (storageError.code !== 'storage/object-not-found') {
+                    console.error(`Could not delete customer photo from storage.`, storageError);
+                 }
+            }
+        }
 
-        // 4. Send notification on success.
+        // 5. Send notification on success.
         if (customerData) {
             const message = `*🗑️ গ্রাহক ডিলিট করা হয়েছে*\n\nএকজন অ্যাডমিন এইমাত্র একজন গ্রাহককে সিস্টেম থেকে মুছে দিয়েছেন:\n\n*👤 নাম:* ${customerData.name}\n*📞 ফোন:* \`+88${customerData.phone}\`\n*💵 মোট বকেয়া:* ${formatCurrency(customerData.dueAmount)}\n*💰 মোট পরিশোধিত:* ${formatCurrency(customerData.totalPaid)}`;
             await sendTelegramMessage(message);

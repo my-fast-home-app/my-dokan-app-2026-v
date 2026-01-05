@@ -31,6 +31,8 @@ import ReminderGenerator from './ReminderGenerator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { formatCurrency } from '@/lib/utils';
 import { Badge } from './ui/badge';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+
 
 const getStatusVariant = (status: WorkStatus): 'default' | 'secondary' | 'accent' | 'destructive' => {
     switch (status) {
@@ -170,7 +172,7 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
     return (
       <div className="space-y-4">
         <Skeleton className="h-10 w-48" />
-        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-32 w-full" />
         <div className="grid grid-cols-3 gap-4">
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-24 w-full" />
@@ -195,10 +197,16 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
       <Card className="shadow-lg">
         <CardHeader>
           <div className="flex flex-col md:flex-row justify-between items-start gap-4">
-            <div>
-              <CardTitle className="text-3xl font-headline">{customer.name}</CardTitle>
-              <CardDescription>{customer.phone} | {customer.address}</CardDescription>
-              {customer.notes && <p className="text-sm text-muted-foreground mt-2">Notes: {customer.notes}</p>}
+            <div className="flex items-center gap-4">
+                <Avatar className="h-24 w-24 border-2 border-primary">
+                    <AvatarImage src={customer.photoURL} alt={customer.name} />
+                    <AvatarFallback className="text-3xl">{customer.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div>
+                  <CardTitle className="text-3xl font-headline">{customer.name}</CardTitle>
+                  <CardDescription>{customer.phone} | {customer.address}</CardDescription>
+                  {customer.notes && <p className="text-sm text-muted-foreground mt-2">Notes: {customer.notes}</p>}
+                </div>
             </div>
             <div className="flex gap-2">
               <CustomerForm customer={customer}>
