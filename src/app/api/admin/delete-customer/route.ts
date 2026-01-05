@@ -6,24 +6,36 @@ import admin from 'firebase-admin';
 import { sendTelegramMessage } from '@/services/telegram';
 import { formatCurrency } from '@/lib/utils';
 
-// A more robust, iterative approach to deleting subcollections.
-async function deleteCollection(collectionRef: admin.firestore.CollectionReference, batchSize: number) {
+async function deleteCollection(collectionPath: string, batchSize: number) {
+    const collectionRef = adminDb.collection(collectionPath);
     const query = collectionRef.orderBy('__name__').limit(batchSize);
 
-    while (true) {
-        const snapshot = await query.get();
-        if (snapshot.empty) {
-            // When there are no documents left, we are done
-            break;
-        }
+    return new Promise((resolve, reject) => {
+        deleteQueryBatch(query, resolve).catch(reject);
+    });
+}
 
-        // Delete documents in a batch
-        const batch = adminDb.batch();
-        snapshot.docs.forEach((doc) => {
-            batch.delete(doc.ref);
-        });
-        await batch.commit();
+async function deleteQueryBatch(query: admin.firestore.Query, resolve: (value: unknown) => void) {
+    const snapshot = await query.get();
+
+    if (snapshot.size === 0) {
+        // When there are no documents left, we are done
+        resolve(true);
+        return;
     }
+
+    // Delete documents in a batch
+    const batch = adminDb.batch();
+    snapshot.docs.forEach((doc) => {
+        batch.delete(doc.ref);
+    });
+    await batch.commit();
+
+    // Recurse on the next process tick, to avoid
+    // exploding the stack.
+    process.nextTick(() => {
+        deleteQueryBatch(query, resolve);
+    });
 }
 
 
@@ -42,8 +54,8 @@ export async function POST(request: Request) {
         // 1. Delete all subcollections from Firestore first.
         const subcollections = ['works', 'payments', 'notifications'];
         for (const subcollection of subcollections) {
-            const subcollectionRef = customerRef.collection(subcollection);
-            await deleteCollection(subcollectionRef, 200);
+            const subcollectionPath = `customers/${customerId}/${subcollection}`;
+            await deleteCollection(subcollectionPath, 200);
         }
         
         // 2. Then, delete the customer document itself.
