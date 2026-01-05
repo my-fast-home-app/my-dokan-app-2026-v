@@ -214,7 +214,7 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col h-full overflow-hidden">
-            <ScrollArea className="flex-1 pr-6 -mr-6">
+             <ScrollArea className="flex-grow pr-6 -mr-6">
               <div className="space-y-4 py-4">
                 <div className="flex flex-col items-center gap-4">
                     <Avatar className="h-24 w-24">
