@@ -1,6 +1,6 @@
-import { initializeApp, getApps, getApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
-import { getAuth } from "firebase/auth";
+import firebase from "firebase/compat/app";
+import "firebase/compat/auth";
+import "firebase/compat/firestore";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -13,8 +13,8 @@ const firebaseConfig = {
 
 const isFirebaseConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes('your-api-key');
 
-const app = isFirebaseConfigured ? (getApps().length ? getApp() : initializeApp(firebaseConfig)) : null;
-const db = app ? getFirestore(app) : null;
-const auth = app ? getAuth(app) : null;
+const app = isFirebaseConfigured ? (firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig)) : null;
+const db = app ? firebase.firestore() : null;
+const auth = app ? firebase.auth() : null;
 
 export { app, db, auth };

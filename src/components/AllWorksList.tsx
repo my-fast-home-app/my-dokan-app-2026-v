@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/compat/firestore';
 import { db } from '@/lib/firebase';
 import { type Work, type WorkStatus, type Payment, workStatuses } from '@/lib/types';
 import { useAuth } from './AuthProvider';

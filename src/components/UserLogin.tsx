@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword } from 'firebase/compat/auth';
 import { auth, db } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +13,7 @@ import { Smartphone, KeyRound } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import DokanLogo from './DokanLogo';
 import { sendTelegramMessage } from '@/services/telegram';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { collection, getDocs, query, where } from 'firebase/compat/firestore';
 import { formatCurrency } from '@/lib/utils';
 
 export default function UserLogin() {

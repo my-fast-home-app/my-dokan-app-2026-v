@@ -1,7 +1,7 @@
 'use client';
 import { getMessaging, getToken } from 'firebase/messaging';
 import { app, db } from './firebase';
-import { doc, setDoc, arrayUnion } from 'firebase/firestore';
+import { doc, setDoc, arrayUnion } from 'firebase/compat/firestore';
 
 export const requestNotificationPermissionAndSaveToken = async (customerId: string) => {
     if (!app || !db || typeof window === 'undefined' || !('Notification' in window)) {

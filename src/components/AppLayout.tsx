@@ -15,7 +15,7 @@ import {
 import { usePathname, useRouter } from 'next/navigation';
 import { LayoutDashboard, LogOut, UserPlus, Users, BellRing, Briefcase, Banknote, LineChart, Droplet, Wallet } from 'lucide-react';
 import { useAuth } from './AuthProvider';
-import { signOut } from 'firebase/auth';
+import { signOut } from 'firebase/compat/auth';
 import { auth } from '@/lib/firebase';
 import { Button } from './ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';

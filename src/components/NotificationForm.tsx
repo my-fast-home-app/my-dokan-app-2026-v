@@ -11,7 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useState, useEffect } from 'react';
 import { Loader2, Send, Trash2, Bell } from 'lucide-react';
 import { sendPushNotificationToAll, deleteSentNotification } from '@/actions/send-notifications';
-import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy } from 'firebase/compat/firestore';
 import { db } from '@/lib/firebase';
 import type { AppNotification } from '@/lib/types';
 import { formatDistanceToNow } from 'date-fns';

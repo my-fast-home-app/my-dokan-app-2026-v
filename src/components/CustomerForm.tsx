@@ -5,8 +5,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { db, auth } from '@/lib/firebase';
-import { collection, addDoc, doc, setDoc } from 'firebase/firestore';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { collection, addDoc, doc, setDoc } from 'firebase/compat/firestore';
+import { createUserWithEmailAndPassword } from 'firebase/compat/auth';
 import { useAuth } from './AuthProvider';
 import { Button } from '@/components/ui/button';
 import {
@@ -224,18 +224,17 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="flex flex-col">
-        <DialogHeader className='flex-shrink-0'>
+      <DialogContent>
+        <DialogHeader>
           <DialogTitle>{customer ? 'Edit Customer' : 'Add New Customer'}</DialogTitle>
           <DialogDescription>
             {customer ? 'Update the details for this customer.' : 'Fill in the details for the new customer.'}
           </DialogDescription>
         </DialogHeader>
-        <div className='flex-grow overflow-y-auto'>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 h-full flex flex-col">
-            <ScrollArea className="pr-6 flex-grow">
-              <div className="space-y-4 py-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <ScrollArea className="max-h-[60vh] p-1">
+              <div className="p-4 space-y-4">
                 <div className="flex flex-col items-center gap-4">
                     <Avatar className="h-24 w-24">
                         <AvatarImage src={imagePreview || undefined} alt="Customer photo" />
@@ -337,7 +336,7 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
                 />
               </div>
             </ScrollArea>
-            <DialogFooter className="pt-4 flex-shrink-0">
+            <DialogFooter>
               <Button type="submit" disabled={loading} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground">
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {loading ? 'Saving...' : 'Save Customer'}
@@ -345,7 +344,6 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
             </DialogFooter>
           </form>
         </Form>
-        </div>
       </DialogContent>
     </Dialog>
   );

@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, query, where, onSnapshot, doc, getDocs, orderBy, Timestamp } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc, getDocs, orderBy, Timestamp } from 'firebase/compat/firestore';
 import { db, auth, app } from '@/lib/firebase';
 import { useAuth } from '@/components/AuthProvider';
-import { signOut, updatePassword } from 'firebase/auth';
+import { signOut, updatePassword } from 'firebase/compat/auth';
 import { useRouter } from 'next/navigation';
 import type { Customer, Work, Payment, AppNotification, WorkStatus } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
