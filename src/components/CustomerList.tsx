@@ -14,6 +14,8 @@ import { formatCurrency } from '@/lib/utils';
 import CustomerForm from './CustomerForm';
 import { Button } from './ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import { errorEmitter } from '@/lib/firebase/error-emitter';
+import { FirestorePermissionError } from '@/lib/firebase/errors';
 
 export default function CustomerList() {
   const { user } = useAuth();
@@ -34,6 +36,13 @@ export default function CustomerList() {
       customersData.sort((a, b) => a.name.localeCompare(b.name));
       setCustomers(customersData);
       setLoading(false);
+    }, (error) => {
+        const permissionError = new FirestorePermissionError({
+            path: 'customers',
+            operation: 'list',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        setLoading(false);
     });
 
     return () => unsubscribe();

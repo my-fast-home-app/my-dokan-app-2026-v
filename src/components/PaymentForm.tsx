@@ -21,6 +21,8 @@ import { cn, formatCurrency } from '@/lib/utils';
 import { format } from 'date-fns';
 import { sendTelegramMessage } from '@/services/telegram';
 import { ScrollArea } from './ui/scroll-area';
+import { errorEmitter } from '@/lib/firebase/error-emitter';
+import { FirestorePermissionError } from '@/lib/firebase/errors';
 
 const formSchema = z.object({
   amount: z.coerce.number().positive('Amount must be positive.'),
@@ -54,152 +56,152 @@ export default function PaymentForm({ children, customer, payment, onSuccess }: 
     if (!user) return;
     setLoading(true);
     
-    try {
-        let newDueAmount = 0;
-        let newTotalPaid = 0;
+    let newDueAmount = 0;
+    let newTotalPaid = 0;
 
-        await runTransaction(db, async (transaction) => {
-            const customerRef = doc(db, 'customers', customer.id);
-            const customerDoc = await transaction.get(customerRef);
+    runTransaction(db, async (transaction) => {
+        const customerRef = doc(db, 'customers', customer.id);
+        const customerDoc = await transaction.get(customerRef);
 
-            if (!customerDoc.exists()) {
-                throw "Customer does not exist!";
-            }
-            
-            const currentData = customerDoc.data();
-            let calculatedTotalPaid = currentData.totalPaid;
-
-            if (payment) {
-                // Editing existing payment
-                const paymentRef = doc(db, 'customers', customer.id, 'payments', payment.id);
-                calculatedTotalPaid = currentData.totalPaid - payment.amount + values.amount;
-                transaction.set(paymentRef, {
-                    ...values,
-                    date: Timestamp.fromDate(values.date),
-                    userId: user.uid,
-                    customerId: customer.id,
-                });
-            } else {
-                // Adding new payment
-                const paymentRef = doc(collection(db, 'customers', customer.id, 'payments'));
-                calculatedTotalPaid = currentData.totalPaid + values.amount;
-                transaction.set(paymentRef, {
-                    ...values,
-                    date: Timestamp.fromDate(values.date),
-                    userId: user.uid,
-                    customerId: customer.id,
-                });
-            }
-            
-            newTotalPaid = calculatedTotalPaid;
-            newDueAmount = currentData.totalBilled - newTotalPaid;
-            transaction.update(customerRef, {
-                totalPaid: newTotalPaid,
-                dueAmount: newDueAmount,
-            });
-        });
+        if (!customerDoc.exists()) {
+            throw "Customer does not exist!";
+        }
         
+        const currentData = customerDoc.data();
+        let calculatedTotalPaid = currentData.totalPaid;
+        const paymentData = {
+            ...values,
+            date: Timestamp.fromDate(values.date),
+            userId: user.uid,
+            customerId: customer.id,
+        };
+
+        if (payment) {
+            // Editing existing payment
+            const paymentRef = doc(db, 'customers', customer.id, 'payments', payment.id);
+            calculatedTotalPaid = currentData.totalPaid - payment.amount + values.amount;
+            transaction.set(paymentRef, paymentData);
+        } else {
+            // Adding new payment
+            const paymentRef = doc(collection(db, 'customers', customer.id, 'payments'));
+            calculatedTotalPaid = currentData.totalPaid + values.amount;
+            transaction.set(paymentRef, paymentData);
+        }
+        
+        newTotalPaid = calculatedTotalPaid;
+        newDueAmount = currentData.totalBilled - newTotalPaid;
+        transaction.update(customerRef, {
+            totalPaid: newTotalPaid,
+            dueAmount: newDueAmount,
+        });
+    }).then(async () => {
         toast({ title: 'Success', description: `Payment ${payment ? 'updated' : 'added'} successfully.` });
         
-        // Send Telegram notification
         const message = `*💸 ম্যানুয়াল পেমেন্ট গ্রহণ*\n\n*👤 গ্রাহক:* ${customer.name}\n*📞 ফোন:* \`+88${customer.phone}\`\n\n*💰 জমার পরিমাণ:* ${formatCurrency(values.amount)}\n\n*📊 নতুন হিসাব:*\n*💵 মোট বকেয়া:* ${formatCurrency(newDueAmount)}\n*💰 মোট পরিশোধিত:* ${formatCurrency(newTotalPaid)}`;
         await sendTelegramMessage(message);
 
         form.reset({ amount: 0, date: new Date(), note: '' });
         onSuccess?.();
         setOpen(false);
-    } catch (error) {
+    }).catch((error) => {
+        const permissionError = new FirestorePermissionError({
+            path: `customers/${customer.id}/payments`,
+            operation: 'write',
+        });
+        errorEmitter.emit('permission-error', permissionError);
         console.error('Error saving payment: ', error);
         toast({ title: 'Error', description: 'Failed to save payment.', variant: 'destructive' });
-    } finally {
+    }).finally(() => {
         setLoading(false);
-    }
+    });
   };
   
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent className="flex flex-col">
+        <DialogHeader className='flex-shrink-0'>
           <DialogTitle>{payment ? 'Edit Payment' : 'Add New Payment'}</DialogTitle>
         </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-0">
-            <ScrollArea className="h-[60vh] p-1 pr-6">
-              <div className="space-y-4 py-4">
-                <FormField
-                  control={form.control}
-                  name="amount"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Amount</FormLabel>
-                      <FormControl>
-                        <Input type="number" placeholder="e.g., 3000" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="date"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                      <FormLabel>Date</FormLabel>
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button
-                              variant={"outline"}
-                              className={cn(
-                                "w-full pl-3 text-left font-normal",
-                                !field.value && "text-muted-foreground"
-                              )}
-                            >
-                              {field.value ? (
-                                format(field.value, "PPP")
-                              ) : (
-                                <span>Pick a date</span>
-                              )}
-                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                          <Calendar
-                            mode="single"
-                            selected={field.value}
-                            onSelect={field.onChange}
-                            initialFocus
-                          />
-                        </PopoverContent>
-                      </Popover>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="note"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Note (Optional)</FormLabel>
-                      <FormControl>
-                        <Textarea placeholder="e.g., Cash payment" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </ScrollArea>
-            <DialogFooter className="pt-4">
-              <Button type="submit" disabled={loading} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground">
-                {loading ? 'Saving...' : 'Save Payment'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
+        <div className='flex-grow overflow-y-auto'>
+            <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 h-full flex flex-col">
+                <ScrollArea className="pr-6 flex-grow">
+                <div className="space-y-4 py-4">
+                    <FormField
+                    control={form.control}
+                    name="amount"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Amount</FormLabel>
+                        <FormControl>
+                            <Input type="number" placeholder="e.g., 3000" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                    <FormField
+                    control={form.control}
+                    name="date"
+                    render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                        <FormLabel>Date</FormLabel>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                            <FormControl>
+                                <Button
+                                variant={"outline"}
+                                className={cn(
+                                    "w-full pl-3 text-left font-normal",
+                                    !field.value && "text-muted-foreground"
+                                )}
+                                >
+                                {field.value ? (
+                                    format(field.value, "PPP")
+                                ) : (
+                                    <span>Pick a date</span>
+                                )}
+                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                </Button>
+                            </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                            <Calendar
+                                mode="single"
+                                selected={field.value}
+                                onSelect={field.onChange}
+                                initialFocus
+                            />
+                            </PopoverContent>
+                        </Popover>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                    <FormField
+                    control={form.control}
+                    name="note"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Note (Optional)</FormLabel>
+                        <FormControl>
+                            <Textarea placeholder="e.g., Cash payment" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                </div>
+                </ScrollArea>
+                <DialogFooter className="pt-4 flex-shrink-0">
+                <Button type="submit" disabled={loading} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground">
+                    {loading ? 'Saving...' : 'Save Payment'}
+                </Button>
+                </DialogFooter>
+            </form>
+            </Form>
+        </div>
       </DialogContent>
     </Dialog>
   );

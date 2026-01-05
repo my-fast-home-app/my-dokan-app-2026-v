@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { db } from '@/lib/firebase';
-import { collection, doc, Timestamp, runTransaction } from 'firebase/firestore';
+import { collection, doc, Timestamp, runTransaction, updateDoc } from 'firebase/firestore';
 import { useAuth } from './AuthProvider';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
@@ -22,6 +22,8 @@ import { format } from 'date-fns';
 import { sendTelegramMessage } from '@/services/telegram';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { ScrollArea } from './ui/scroll-area';
+import { errorEmitter } from '@/lib/firebase/error-emitter';
+import { FirestorePermissionError } from '@/lib/firebase/errors';
 
 const formSchema = z.object({
   title: z.string().min(2, 'Title is required.'),
@@ -61,79 +63,73 @@ export default function WorkForm({ children, customer, work, onSuccess }: WorkFo
     if (!user) return;
     setLoading(true);
 
-    try {
-        let newDueAmount = 0;
-        let initialPaymentAmount = 0;
-        let isNewWork = !work;
+    let newDueAmount = 0;
+    let initialPaymentAmount = 0;
+    let isNewWork = !work;
 
-        await runTransaction(db, async (transaction) => {
-            const customerRef = doc(db, 'customers', customer.id);
-            const customerDoc = await transaction.get(customerRef);
+    runTransaction(db, async (transaction) => {
+        const customerRef = doc(db, 'customers', customer.id);
+        const customerDoc = await transaction.get(customerRef);
 
-            if (!customerDoc.exists()) {
-                throw "Customer does not exist!";
-            }
+        if (!customerDoc.exists()) {
+            throw "Customer does not exist!";
+        }
 
-            const currentData = customerDoc.data();
+        const currentData = customerDoc.data();
+        
+        const { paidAmount, ...workValues } = values;
+        initialPaymentAmount = paidAmount ?? 0;
+
+        const workData = {
+            ...workValues,
+            date: Timestamp.fromDate(values.date),
+            userId: user.uid,
+            customerId: customer.id,
+        };
+
+        if (work) {
+            // Editing existing work
+            const workRef = doc(db, 'customers', customer.id, 'works', work.id);
+            const newTotalBilled = currentData.totalBilled - work.amount + values.amount;
             
-            const { paidAmount, ...workValues } = values;
-            initialPaymentAmount = paidAmount ?? 0;
+            transaction.set(workRef, workData);
 
-            if (work) {
-                // Editing existing work
-                const workRef = doc(db, 'customers', customer.id, 'works', work.id);
-                const newTotalBilled = currentData.totalBilled - work.amount + values.amount;
-                
-                transaction.set(workRef, {
-                    ...workValues,
+            newDueAmount = newTotalBilled - currentData.totalPaid;
+            transaction.update(customerRef, {
+                totalBilled: newTotalBilled,
+                dueAmount: newDueAmount,
+            });
+
+        } else {
+            // Adding new work
+            const workRef = doc(collection(db, 'customers', customer.id, 'works'));
+            
+            const newTotalBilled = currentData.totalBilled + values.amount;
+            let newTotalPaid = currentData.totalPaid;
+
+            transaction.set(workRef, workData);
+
+            if (initialPaymentAmount > 0) {
+                const paymentRef = doc(collection(db, 'customers', customer.id, 'payments'));
+                newTotalPaid += initialPaymentAmount;
+                transaction.set(paymentRef, {
+                    amount: initialPaymentAmount,
                     date: Timestamp.fromDate(values.date),
+                    note: `Initial payment for: ${values.title}`,
                     userId: user.uid,
                     customerId: customer.id,
-                });
-
-                newDueAmount = newTotalBilled - currentData.totalPaid;
-                transaction.update(customerRef, {
-                    totalBilled: newTotalBilled,
-                    dueAmount: newDueAmount,
-                });
-
-            } else {
-                // Adding new work
-                const workRef = doc(collection(db, 'customers', customer.id, 'works'));
-                
-                const newTotalBilled = currentData.totalBilled + values.amount;
-                let newTotalPaid = currentData.totalPaid;
-
-                transaction.set(workRef, {
-                    ...workValues,
-                    date: Timestamp.fromDate(values.date),
-                    userId: user.uid,
-                    customerId: customer.id,
-                });
-
-                if (initialPaymentAmount > 0) {
-                    const paymentRef = doc(collection(db, 'customers', customer.id, 'payments'));
-                    newTotalPaid += initialPaymentAmount;
-                    transaction.set(paymentRef, {
-                        amount: initialPaymentAmount,
-                        date: Timestamp.fromDate(values.date),
-                        note: `Initial payment for: ${values.title}`,
-                        userId: user.uid,
-                        customerId: customer.id,
-                    });
-                }
-                
-                newDueAmount = newTotalBilled - newTotalPaid;
-                transaction.update(customerRef, {
-                    totalBilled: newTotalBilled,
-                    totalPaid: newTotalPaid,
-                    dueAmount: newDueAmount,
                 });
             }
-        });
-
+            
+            newDueAmount = newTotalBilled - newTotalPaid;
+            transaction.update(customerRef, {
+                totalBilled: newTotalBilled,
+                totalPaid: newTotalPaid,
+                dueAmount: newDueAmount,
+            });
+        }
+    }).then(async () => {
         toast({ title: 'Success', description: `Work entry ${work ? 'updated' : 'added'} successfully.` });
-
         if (isNewWork) {
             const workMessage = `*📝 নতুন কাজের এন্ট্রি*\n\n*👤 গ্রাহক:* ${customer.name}\n*📞 ফোন:* \`+88${customer.phone}\`\n\n*📋 কাজের বিবরণ:*\n*কাজ:* ${values.title}\n*পরিমাণ:* ${formatCurrency(values.amount)}\n*স্ট্যাটাস:* ${values.status}\n\n*💵 নতুন বকেয়া:* ${formatCurrency(newDueAmount)}`;
             await sendTelegramMessage(workMessage);
@@ -143,16 +139,20 @@ export default function WorkForm({ children, customer, work, onSuccess }: WorkFo
                 await sendTelegramMessage(paymentMessage);
             }
         }
-
         form.reset({ title: '', description: '', amount: 0, paidAmount: 0, date: new Date(), status: 'কাজ জমা দেয়া হয়েছে' });
         onSuccess?.();
         setOpen(false);
-    } catch (error) {
+    }).catch((error) => {
+        const permissionError = new FirestorePermissionError({
+            path: `customers/${customer.id}/works`,
+            operation: 'write',
+        });
+        errorEmitter.emit('permission-error', permissionError);
         console.error('Error saving work: ', error);
         toast({ title: 'Error', description: 'Failed to save work entry.', variant: 'destructive' });
-    } finally {
+    }).finally(() => {
         setLoading(false);
-    }
+    });
   };
 
   return (
@@ -170,13 +170,14 @@ export default function WorkForm({ children, customer, work, onSuccess }: WorkFo
         }
     }}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent className="flex flex-col">
+        <DialogHeader className='flex-shrink-0'>
           <DialogTitle>{work ? 'Edit Work Entry' : 'Add New Work Entry'}</DialogTitle>
         </DialogHeader>
+        <div className='flex-grow overflow-y-auto'>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-0">
-            <ScrollArea className="h-[60vh] p-1 pr-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 h-full flex flex-col">
+            <ScrollArea className="pr-6 flex-grow">
               <div className="space-y-4 py-4">
                 <FormField
                   control={form.control}
@@ -294,13 +295,14 @@ export default function WorkForm({ children, customer, work, onSuccess }: WorkFo
                 />
               </div>
             </ScrollArea>
-            <DialogFooter className="pt-4">
+            <DialogFooter className="pt-4 flex-shrink-0">
               <Button type="submit" disabled={loading} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground">
                 {loading ? 'Saving...' : 'Save Work'}
               </Button>
             </DialogFooter>
           </form>
         </Form>
+        </div>
       </DialogContent>
     </Dialog>
   );

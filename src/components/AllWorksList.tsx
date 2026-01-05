@@ -13,6 +13,8 @@ import { useRouter } from 'next/navigation';
 import { Wallet, CreditCard, User, Briefcase, Calendar, Tag } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { errorEmitter } from '@/lib/firebase/error-emitter';
+import { FirestorePermissionError } from '@/lib/firebase/errors';
 
 interface EnrichedWork extends Work {
   customerName?: string;
@@ -123,8 +125,10 @@ export default function AllWorksList() {
   
   const handleStatusChange = async (workId: string, customerId: string, newStatus: WorkStatus) => {
     const workRef = doc(db, 'customers', customerId, 'works', workId);
-    try {
-        await updateDoc(workRef, { status: newStatus });
+    const updatedData = { status: newStatus };
+    
+    updateDoc(workRef, updatedData)
+    .then(() => {
         setWorks(currentWorks => currentWorks.map(w => 
             w.id === workId ? { ...w, status: newStatus } : w
         ));
@@ -132,14 +136,20 @@ export default function AllWorksList() {
             title: 'Status Updated',
             description: 'Work status has been successfully updated.',
         });
-    } catch (error) {
-        console.error('Error updating work status:', error);
+    })
+    .catch((serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: workRef.path,
+            operation: 'update',
+            requestResourceData: updatedData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
         toast({
             title: 'Update Failed',
             description: 'Could not update the work status.',
             variant: 'destructive',
         });
-    }
+    });
   };
 
   if (loading) {

@@ -25,6 +25,8 @@ import type { Customer } from '@/lib/types';
 import { Loader2, Upload } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { ScrollArea } from './ui/scroll-area';
+import { errorEmitter } from '@/lib/firebase/error-emitter';
+import { FirestorePermissionError } from '@/lib/firebase/errors';
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -133,7 +135,6 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
         // Edit existing customer
         const cleanedNewPhone = values.phone.replace(/\D/g, '');
         
-        // 1. Update phone number via API if it has changed
         if (cleanedNewPhone !== customer.phone) {
             const phoneResponse = await fetch('/api/admin/update-customer-phone', {
                 method: 'POST',
@@ -151,10 +152,18 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
             }
         }
         
-        // 2. Update other customer details in Firestore
         const customerRef = doc(db, 'customers', customer.id);
-        const { password, phone, photo, ...otherData } = values; // Exclude password and phone
-        await setDoc(customerRef, { ...otherData, phone: cleanedNewPhone, photoURL, photoDeleteURL }, { merge: true });
+        const { password, phone, photo, ...otherData } = values;
+        const customerUpdateData = { ...otherData, phone: cleanedNewPhone, photoURL, photoDeleteURL };
+
+        setDoc(customerRef, customerUpdateData, { merge: true }).catch(async (serverError) => {
+            const permissionError = new FirestorePermissionError({
+                path: customerRef.path,
+                operation: 'update',
+                requestResourceData: customerUpdateData,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        });
 
         toast({ title: 'Success', description: 'Customer updated successfully.' });
 
@@ -167,9 +176,9 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
         const userCredential = await createUserWithEmailAndPassword(auth, customerEmail, password);
         const newCustomerId = userCredential.user.uid;
         
-        const { password: _password, photo, ...customerData } = values;
-        await setDoc(doc(db, 'customers', newCustomerId), {
-          ...customerData,
+        const { password: _password, photo, ...customerDataWithoutPassword } = values;
+        const newCustomerData = {
+          ...customerDataWithoutPassword,
           id: newCustomerId,
           phone: cleanedPhone,
           userId: adminUser.uid,
@@ -178,6 +187,16 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
           totalBilled: 0,
           totalPaid: 0,
           dueAmount: 0,
+        };
+
+        const customerRef = doc(db, 'customers', newCustomerId);
+        setDoc(customerRef, newCustomerData).catch(async (serverError) => {
+            const permissionError = new FirestorePermissionError({
+                path: customerRef.path,
+                operation: 'create',
+                requestResourceData: newCustomerData,
+            });
+            errorEmitter.emit('permission-error', permissionError);
         });
 
         toast({ title: 'Success', description: 'Customer added successfully.' });
@@ -205,16 +224,17 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent className="flex flex-col">
+        <DialogHeader className='flex-shrink-0'>
           <DialogTitle>{customer ? 'Edit Customer' : 'Add New Customer'}</DialogTitle>
           <DialogDescription>
             {customer ? 'Update the details for this customer.' : 'Fill in the details for the new customer.'}
           </DialogDescription>
         </DialogHeader>
+        <div className='flex-grow overflow-y-auto'>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-0">
-             <ScrollArea className="h-[60vh] p-1 pr-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 h-full flex flex-col">
+            <ScrollArea className="pr-6 flex-grow">
               <div className="space-y-4 py-4">
                 <div className="flex flex-col items-center gap-4">
                     <Avatar className="h-24 w-24">
@@ -317,7 +337,7 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
                 />
               </div>
             </ScrollArea>
-            <DialogFooter className="pt-4">
+            <DialogFooter className="pt-4 flex-shrink-0">
               <Button type="submit" disabled={loading} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground">
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {loading ? 'Saving...' : 'Save Customer'}
@@ -325,6 +345,7 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
             </DialogFooter>
           </form>
         </Form>
+        </div>
       </DialogContent>
     </Dialog>
   );

@@ -32,6 +32,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { formatCurrency } from '@/lib/utils';
 import { Badge } from './ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import { errorEmitter } from '@/lib/firebase/error-emitter';
+import { FirestorePermissionError } from '@/lib/firebase/errors';
 
 
 const getStatusVariant = (status: WorkStatus): 'default' | 'secondary' | 'accent' | 'destructive' => {
@@ -61,7 +63,9 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
   useEffect(() => {
     if (!user) return;
     setLoading(true);
-    const unsubCustomer = onSnapshot(doc(db, 'customers', customerId), (doc) => {
+
+    const customerDocRef = doc(db, 'customers', customerId);
+    const unsubCustomer = onSnapshot(customerDocRef, (doc) => {
       if (doc.exists() && doc.data().userId === user.uid) {
         setCustomer({ id: doc.id, ...doc.data() } as Customer);
       } else {
@@ -69,16 +73,35 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
         router.push('/admin');
       }
       setLoading(false);
+    }, (error) => {
+        const permissionError = new FirestorePermissionError({
+            path: customerDocRef.path,
+            operation: 'get',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        setLoading(false);
     });
 
     const worksQuery = query(collection(db, 'customers', customerId, 'works'), orderBy('date', 'desc'));
     const unsubWorks = onSnapshot(worksQuery, (snapshot) => {
       setWorks(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Work)));
+    }, (error) => {
+        const permissionError = new FirestorePermissionError({
+            path: `customers/${customerId}/works`,
+            operation: 'list',
+        });
+        errorEmitter.emit('permission-error', permissionError);
     });
 
     const paymentsQuery = query(collection(db, 'customers', customerId, 'payments'), orderBy('date', 'desc'));
     const unsubPayments = onSnapshot(paymentsQuery, (snapshot) => {
       setPayments(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Payment)));
+    }, (error) => {
+        const permissionError = new FirestorePermissionError({
+            path: `customers/${customerId}/payments`,
+            operation: 'list',
+        });
+        errorEmitter.emit('permission-error', permissionError);
     });
 
     return () => {
@@ -114,58 +137,67 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
 
   const handleDeleteWork = async (work: Work) => {
     if (!customer) return;
-    try {
-        await runTransaction(db, async (transaction) => {
-            const customerRef = doc(db, 'customers', customerId);
-            const workRef = doc(db, 'customers', customerId, 'works', work.id);
-            
-            const customerDoc = await transaction.get(customerRef);
-            if (!customerDoc.exists()) {
-                throw "Customer does not exist!";
-            }
-            
-            const newTotalBilled = customerDoc.data().totalBilled - work.amount;
-            const newDueAmount = newTotalBilled - customerDoc.data().totalPaid;
+    const workRef = doc(db, 'customers', customerId, 'works', work.id);
+    const customerRef = doc(db, 'customers', customerId);
 
-            transaction.delete(workRef);
-            transaction.update(customerRef, {
-                totalBilled: newTotalBilled,
-                dueAmount: newDueAmount,
-            });
+    runTransaction(db, async (transaction) => {
+        const customerDoc = await transaction.get(customerRef);
+        if (!customerDoc.exists()) {
+            throw "Customer does not exist!";
+        }
+        
+        const newTotalBilled = customerDoc.data().totalBilled - work.amount;
+        const newDueAmount = newTotalBilled - customerDoc.data().totalPaid;
+
+        transaction.delete(workRef);
+        transaction.update(customerRef, {
+            totalBilled: newTotalBilled,
+            dueAmount: newDueAmount,
         });
+    }).then(() => {
         toast({ title: "Success", description: "Work entry deleted." });
-    } catch (e) {
-        console.error("Transaction failed: ", e);
+    }).catch((error) => {
+        // This will catch both transaction failures and permission errors if they occur inside the transaction
+        const permissionError = new FirestorePermissionError({
+            path: workRef.path, // or customerRef.path, depending on what you think failed
+            operation: 'delete',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        console.error("Transaction failed: ", error);
         toast({ title: "Error", description: "Failed to delete work entry.", variant: "destructive" });
-    }
+    });
   };
 
   const handleDeletePayment = async (payment: Payment) => {
     if (!customer) return;
-    try {
-        await runTransaction(db, async (transaction) => {
-            const customerRef = doc(db, 'customers', customerId);
-            const paymentRef = doc(db, 'customers', customerId, 'payments', payment.id);
-            
-            const customerDoc = await transaction.get(customerRef);
-            if (!customerDoc.exists()) {
-                throw "Customer does not exist!";
-            }
+    const paymentRef = doc(db, 'customers', customerId, 'payments', payment.id);
+    const customerRef = doc(db, 'customers', customerId);
+    
+    runTransaction(db, async (transaction) => {
+        const customerDoc = await transaction.get(customerRef);
+        if (!customerDoc.exists()) {
+            throw "Customer does not exist!";
+        }
 
-            const newTotalPaid = customerDoc.data().totalPaid - payment.amount;
-            const newDueAmount = customerDoc.data().totalBilled - newTotalPaid;
-            
-            transaction.delete(paymentRef);
-            transaction.update(customerRef, {
-                totalPaid: newTotalPaid,
-                dueAmount: newDueAmount,
-            });
+        const newTotalPaid = customerDoc.data().totalPaid - payment.amount;
+        const newDueAmount = customerDoc.data().totalBilled - newTotalPaid;
+        
+        transaction.delete(paymentRef);
+        transaction.update(customerRef, {
+            totalPaid: newTotalPaid,
+            dueAmount: newDueAmount,
         });
+    }).then(() => {
         toast({ title: "Success", description: "Payment entry deleted." });
-    } catch (e) {
-        console.error("Transaction failed: ", e);
+    }).catch((error) => {
+        const permissionError = new FirestorePermissionError({
+            path: paymentRef.path,
+            operation: 'delete',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        console.error("Transaction failed: ", error);
         toast({ title: "Error", description: "Failed to delete payment entry.", variant: "destructive" });
-    }
+    });
   };
 
   if (loading) {

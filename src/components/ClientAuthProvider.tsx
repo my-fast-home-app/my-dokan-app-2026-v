@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import type { ReactNode } from 'react';
+import FirebaseErrorListener from './FirebaseErrorListener';
 
 const AuthProvider = dynamic(
   () => import('@/components/AuthProvider').then((mod) => mod.AuthProvider),
@@ -20,5 +21,10 @@ export default function ClientAuthProvider({
 }: {
   children: ReactNode;
 }) {
-  return <AuthProvider>{children}</AuthProvider>;
+  return (
+    <AuthProvider>
+      <FirebaseErrorListener />
+      {children}
+    </AuthProvider>
+  );
 }

@@ -20,6 +20,8 @@ import { Calendar } from './ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ScrollArea } from './ui/scroll-area';
+import { errorEmitter } from '@/lib/firebase/error-emitter';
+import { FirestorePermissionError } from '@/lib/firebase/errors';
 
 const formSchema = z.object({
   description: z.string().min(2, 'Description is required.'),
@@ -67,11 +69,26 @@ export default function PersonalTransactionForm({ children, type, transaction, o
       if (transaction) {
         // Edit existing transaction
         const transactionRef = doc(db, 'personal_transactions', transaction.id);
-        await setDoc(transactionRef, dataToSave, { merge: true });
+        setDoc(transactionRef, dataToSave, { merge: true }).catch(async (serverError) => {
+            const permissionError = new FirestorePermissionError({
+                path: transactionRef.path,
+                operation: 'update',
+                requestResourceData: dataToSave,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        });
         toast({ title: 'Success', description: 'Transaction updated successfully.' });
       } else {
         // Add new transaction
-        await addDoc(collection(db, 'personal_transactions'), dataToSave);
+        const collectionRef = collection(db, 'personal_transactions');
+        addDoc(collectionRef, dataToSave).catch(async (serverError) => {
+            const permissionError = new FirestorePermissionError({
+                path: collectionRef.path,
+                operation: 'create',
+                requestResourceData: dataToSave,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        });
         toast({ title: 'Success', description: 'Transaction added successfully.' });
       }
       form.reset({ description: '', amount: 0, date: new Date() });
@@ -92,13 +109,14 @@ export default function PersonalTransactionForm({ children, type, transaction, o
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent className="flex flex-col">
+        <DialogHeader className='flex-shrink-0'>
           <DialogTitle className="capitalize">{title}</DialogTitle>
         </DialogHeader>
+        <div className='flex-grow overflow-y-auto'>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-0">
-            <ScrollArea className="h-[60vh] p-1 pr-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 h-full flex flex-col">
+            <ScrollArea className="pr-6 flex-grow">
               <div className="space-y-4 py-4">
                 <FormField
                   control={form.control}
@@ -154,7 +172,7 @@ export default function PersonalTransactionForm({ children, type, transaction, o
                 />
               </div>
             </ScrollArea>
-            <DialogFooter className="pt-4">
+            <DialogFooter className="pt-4 flex-shrink-0">
               <Button type="submit" disabled={loading} className="w-full">
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {loading ? 'Saving...' : 'Save Transaction'}
@@ -162,6 +180,7 @@ export default function PersonalTransactionForm({ children, type, transaction, o
             </DialogFooter>
           </form>
         </Form>
+        </div>
       </DialogContent>
     </Dialog>
   );

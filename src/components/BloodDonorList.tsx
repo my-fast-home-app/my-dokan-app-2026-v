@@ -26,6 +26,8 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { sendTelegramMessage } from '@/services/telegram';
+import { errorEmitter } from '@/lib/firebase/error-emitter';
+import { FirestorePermissionError } from '@/lib/firebase/errors';
 
 export default function BloodDonorList({ isReadOnly = false, adminId }: { isReadOnly?: boolean; adminId?: string }) {
   const { user } = useAuth();
@@ -61,6 +63,11 @@ export default function BloodDonorList({ isReadOnly = false, adminId }: { isRead
       setDonors(allDonors);
       setLoading(false);
     }, (error) => {
+        const permissionError = new FirestorePermissionError({
+            path: `blood_donors`,
+            operation: 'list',
+        });
+        errorEmitter.emit('permission-error', permissionError);
         console.error("Error fetching blood donors snapshot:", error);
         toast({ title: "Error", description: "Could not fetch blood donor data.", variant: "destructive" });
         setLoading(false);
@@ -82,15 +89,21 @@ export default function BloodDonorList({ isReadOnly = false, adminId }: { isRead
   
   const handleDeleteDonor = async (donorId: string) => {
     setIsDeleting(donorId);
-    try {
-        await deleteDoc(doc(db, "blood_donors", donorId));
-        toast({ title: "Success", description: "Donor deleted successfully." });
-    } catch (error) {
-        toast({ title: "Error", description: "Failed to delete donor.", variant: "destructive" });
-        console.error("Error deleting donor: ", error);
-    } finally {
+    const donorRef = doc(db, "blood_donors", donorId);
+    deleteDoc(donorRef)
+    .then(() => {
+      toast({ title: "Success", description: "Donor deleted successfully." });
+    })
+    .catch((serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: donorRef.path,
+            operation: 'delete',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    })
+    .finally(() => {
         setIsDeleting(null);
-    }
+    });
   }
 
   const handleCopyAndNotify = async (donor: BloodDonor) => {

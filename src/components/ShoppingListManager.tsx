@@ -15,6 +15,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import { errorEmitter } from '@/lib/firebase/error-emitter';
+import { FirestorePermissionError } from '@/lib/firebase/errors';
 
 const itemFormSchema = z.object({
   item: z.string().min(1, 'Item name cannot be empty.'),
@@ -48,6 +50,11 @@ export default function ShoppingListManager() {
       setItems(data);
       setLoading(false);
     }, (error) => {
+      const permissionError = new FirestorePermissionError({
+          path: 'shopping_list',
+          operation: 'list',
+      });
+      errorEmitter.emit('permission-error', permissionError);
       console.error("Error fetching shopping list:", error);
       toast({ title: "Error", description: "Could not fetch shopping list.", variant: "destructive" });
       setLoading(false);
@@ -64,38 +71,51 @@ export default function ShoppingListManager() {
 
   const handleAddItem = async (values: z.infer<typeof itemFormSchema>) => {
     if (!user) return;
-    try {
-      await addDoc(collection(db, 'shopping_list'), {
+    const itemData = {
         userId: user.uid,
         item: values.item,
         isPurchased: false,
         createdAt: Timestamp.now(),
-      });
-      form.reset();
-    } catch (error) {
-      console.error("Error adding item:", error);
-      toast({ title: "Error", description: "Failed to add item.", variant: "destructive" });
-    }
+    };
+    const collectionRef = collection(db, 'shopping_list');
+    addDoc(collectionRef, itemData)
+    .then(() => {
+        form.reset();
+    })
+    .catch((serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: collectionRef.path,
+            operation: 'create',
+            requestResourceData: itemData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    });
   };
 
   const toggleItemStatus = async (item: ShoppingListItem) => {
     const itemRef = doc(db, 'shopping_list', item.id);
-    try {
-      await updateDoc(itemRef, { isPurchased: !item.isPurchased });
-    } catch (error) {
-      console.error("Error updating item status:", error);
-      toast({ title: "Error", description: "Failed to update item.", variant: "destructive" });
-    }
+    const updatedData = { isPurchased: !item.isPurchased };
+    updateDoc(itemRef, updatedData)
+    .catch((serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: itemRef.path,
+            operation: 'update',
+            requestResourceData: updatedData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    });
   };
 
   const deleteItem = async (itemId: string) => {
     const itemRef = doc(db, 'shopping_list', itemId);
-    try {
-      await deleteDoc(itemRef);
-    } catch (error) {
-      console.error("Error deleting item:", error);
-      toast({ title: "Error", description: "Failed to delete item.", variant: "destructive" });
-    }
+    deleteDoc(itemRef)
+    .catch((serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: itemRef.path,
+            operation: 'delete',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    });
   };
 
   return (

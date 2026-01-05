@@ -26,6 +26,8 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import PersonalTransactionForm from './PersonalTransactionForm';
 import ShoppingListManager from './ShoppingListManager';
+import { errorEmitter } from '@/lib/firebase/error-emitter';
+import { FirestorePermissionError } from '@/lib/firebase/errors';
 
 export default function PersonalAccountManager() {
   const { user } = useAuth();
@@ -54,9 +56,14 @@ export default function PersonalAccountManager() {
         setTransactions(data);
         setLoading(false);
         }, (error) => {
-        console.error("Error fetching personal transactions:", error);
-        toast({ title: "Error", description: "Could not fetch personal transactions.", variant: "destructive" });
-        setLoading(false);
+            const permissionError = new FirestorePermissionError({
+                path: 'personal_transactions',
+                operation: 'list',
+            });
+            errorEmitter.emit('permission-error', permissionError);
+            console.error("Error fetching personal transactions:", error);
+            toast({ title: "Error", description: "Could not fetch personal transactions.", variant: "destructive" });
+            setLoading(false);
         });
 
         return () => unsubscribe();
@@ -102,15 +109,21 @@ export default function PersonalAccountManager() {
 
   const handleDelete = async (transactionId: string) => {
     setIsDeleting(transactionId);
-    try {
-      await deleteDoc(doc(db, 'personal_transactions', transactionId));
-      toast({ title: 'Success', description: 'Transaction deleted.' });
-    } catch (error) {
-      console.error("Error deleting transaction: ", error);
-      toast({ title: 'Error', description: 'Failed to delete transaction.', variant: 'destructive' });
-    } finally {
-      setIsDeleting(null);
-    }
+    const transactionRef = doc(db, 'personal_transactions', transactionId);
+    deleteDoc(transactionRef)
+    .then(() => {
+        toast({ title: 'Success', description: 'Transaction deleted.' });
+    })
+    .catch((serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: transactionRef.path,
+            operation: 'delete',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    })
+    .finally(() => {
+        setIsDeleting(null);
+    });
   };
 
   const renderTransactionCard = (transaction: PersonalTransaction) => (
