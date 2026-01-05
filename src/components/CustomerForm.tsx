@@ -213,8 +213,8 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col h-full overflow-hidden">
-             <ScrollArea className="flex-grow pr-6 -mr-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-0">
+             <ScrollArea className="h-[60vh] p-1 pr-6">
               <div className="space-y-4 py-4">
                 <div className="flex flex-col items-center gap-4">
                     <Avatar className="h-24 w-24">
@@ -317,7 +317,7 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
                 />
               </div>
             </ScrollArea>
-            <DialogFooter className="pt-4 flex-shrink-0">
+            <DialogFooter className="pt-4">
               <Button type="submit" disabled={loading} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground">
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {loading ? 'Saving...' : 'Save Customer'}

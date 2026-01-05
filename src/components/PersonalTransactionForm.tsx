@@ -97,8 +97,8 @@ export default function PersonalTransactionForm({ children, type, transaction, o
           <DialogTitle className="capitalize">{title}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
-            <ScrollArea className="max-h-[calc(80vh-10rem)] pr-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-0">
+            <ScrollArea className="h-[60vh] p-1 pr-6">
               <div className="space-y-4 py-4">
                 <FormField
                   control={form.control}
