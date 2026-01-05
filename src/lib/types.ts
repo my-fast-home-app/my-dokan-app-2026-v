@@ -10,6 +10,7 @@ export interface Customer {
   address: string;
   notes?: string;
   photoURL?: string;
+  photoDeleteURL?: string;
   totalBilled: number;
   totalPaid: number;
   dueAmount: number;

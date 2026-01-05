@@ -3,12 +3,10 @@
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import admin from 'firebase-admin';
-import { getStorage, ref, deleteObject } from "firebase/storage";
 import { sendTelegramMessage } from '@/services/telegram';
 import { formatCurrency } from '@/lib/utils';
 
 // A more robust, iterative approach to deleting subcollections.
-// This avoids recursion and potential stack depth issues in serverless environments.
 async function deleteCollection(collectionRef: admin.firestore.CollectionReference, batchSize: number) {
     const query = collectionRef.orderBy('__name__').limit(batchSize);
 
@@ -42,7 +40,6 @@ export async function POST(request: Request) {
         const customerData = customerDoc.exists ? customerDoc.data() : null;
 
         // 1. Delete all subcollections from Firestore first.
-        // This is safer in case of partial failures.
         const subcollections = ['works', 'payments', 'notifications'];
         for (const subcollection of subcollections) {
             const subcollectionRef = customerRef.collection(subcollection);
@@ -53,31 +50,32 @@ export async function POST(request: Request) {
         await customerRef.delete();
         
         // 3. Attempt to delete the auth user.
-        // We do this last because it's the most likely to fail if the user was created improperly,
-        // but we still want the Firestore data gone.
         let userRecord;
         const customerEmail = `+88${phone}@customer.lekhajokha`;
         try {
             userRecord = await admin.auth().getUserByEmail(customerEmail);
             await admin.auth().deleteUser(userRecord.uid);
         } catch (error: any) {
-            // If the user is not found, it's not an error in this context.
-            // For any other auth errors, we'll log it. The main goal (data deletion) is complete.
             if (error.code !== 'auth/user-not-found') {
                 console.error(`Could not delete Firebase Auth user for ${customerEmail}. This might result in an orphaned auth account.`, error);
             }
         }
         
-        // 4. Delete photo from storage if it exists
-        if(customerData?.photoURL){
+        // 4. Delete photo from ImgBB if delete URL exists
+        if(customerData?.photoDeleteURL){
             try {
-                const storage = getStorage();
-                const photoRef = ref(storage, customerData.photoURL);
-                await deleteObject(photoRef);
-            } catch (storageError: any) {
-                 if (storageError.code !== 'storage/object-not-found') {
-                    console.error(`Could not delete customer photo from storage.`, storageError);
-                 }
+                // The delete URL from ImgBB is a simple GET request.
+                // We use a secret key to make it a POST request for security.
+                const secretKey = process.env.IMGBB_SECRET_DELETION_KEY;
+                if (secretKey) {
+                    const deleteUrl = customerData.photoDeleteURL;
+                    const url = new URL(deleteUrl);
+                    url.searchParams.set('key', secretKey);
+
+                    await fetch(url.toString(), { method: 'POST' });
+                }
+            } catch (imgbbError: any) {
+                console.error(`Could not delete customer photo from ImgBB.`, imgbbError);
             }
         }
 

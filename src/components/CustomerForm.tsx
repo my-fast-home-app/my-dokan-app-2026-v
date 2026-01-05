@@ -7,7 +7,6 @@ import * as z from 'zod';
 import { db, auth } from '@/lib/firebase';
 import { collection, addDoc, doc, setDoc } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { useAuth } from './AuthProvider';
 import { Button } from '@/components/ui/button';
 import {
@@ -23,7 +22,6 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDes
 import { useToast } from '@/hooks/use-toast';
 import type { Customer } from '@/lib/types';
 import { Loader2, Upload } from 'lucide-react';
-import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 
 
@@ -54,8 +52,7 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(customer?.photoURL || null);
-  const storage = getStorage();
-
+  
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -82,7 +79,7 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
       password: '',
       photo: undefined,
     });
-  }, [customer, form]);
+  }, [customer, form, open]);
 
   const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -92,10 +89,26 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
     }
   };
 
-  const uploadPhoto = async (file: File, customerId: string): Promise<string> => {
-    const storageRef = ref(storage, `customer_photos/${customerId}/${file.name}`);
-    await uploadBytes(storageRef, file);
-    return getDownloadURL(storageRef);
+  const uploadPhoto = async (file: File): Promise<{url: string, delete_url: string}> => {
+    const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
+    if (!apiKey) {
+      throw new Error('ImgBB API key is not configured.');
+    }
+
+    const formData = new FormData();
+    formData.append('image', file);
+
+    const response = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    const result = await response.json();
+    if (result.success) {
+      return result.data;
+    } else {
+      throw new Error(result.error?.message || 'Failed to upload image to ImgBB.');
+    }
   };
   
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
@@ -107,15 +120,18 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
 
     try {
       let photoURL = customer?.photoURL || '';
+      let photoDeleteURL = customer?.photoDeleteURL || '';
 
+      if (values.photo) {
+          const uploadResult = await uploadPhoto(values.photo);
+          photoURL = uploadResult.url;
+          photoDeleteURL = uploadResult.delete_url;
+      }
+      
       if (customer) {
         // Edit existing customer
         const cleanedNewPhone = values.phone.replace(/\D/g, '');
-
-        if (values.photo) {
-          photoURL = await uploadPhoto(values.photo, customer.id);
-        }
-
+        
         // 1. Update phone number via API if it has changed
         if (cleanedNewPhone !== customer.phone) {
             const phoneResponse = await fetch('/api/admin/update-customer-phone', {
@@ -137,7 +153,7 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
         // 2. Update other customer details in Firestore
         const customerRef = doc(db, 'customers', customer.id);
         const { password, phone, photo, ...otherData } = values; // Exclude password and phone
-        await setDoc(customerRef, { ...otherData, photoURL }, { merge: true });
+        await setDoc(customerRef, { ...otherData, photoURL, photoDeleteURL }, { merge: true });
 
         toast({ title: 'Success', description: 'Customer updated successfully.' });
 
@@ -150,10 +166,6 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
         const userCredential = await createUserWithEmailAndPassword(auth, customerEmail, password);
         const newCustomerId = userCredential.user.uid;
         
-        if (values.photo) {
-          photoURL = await uploadPhoto(values.photo, newCustomerId);
-        }
-        
         const { password: _password, photo, ...customerData } = values;
         await setDoc(doc(db, 'customers', newCustomerId), {
           ...customerData,
@@ -161,6 +173,7 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
           phone: cleanedPhone,
           userId: adminUser.uid,
           photoURL,
+          photoDeleteURL,
           totalBilled: 0,
           totalPaid: 0,
           dueAmount: 0,
