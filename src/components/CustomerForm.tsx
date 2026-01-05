@@ -154,7 +154,7 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
         // 2. Update other customer details in Firestore
         const customerRef = doc(db, 'customers', customer.id);
         const { password, phone, photo, ...otherData } = values; // Exclude password and phone
-        await setDoc(customerRef, { ...otherData, photoURL, photoDeleteURL }, { merge: true });
+        await setDoc(customerRef, { ...otherData, phone: cleanedNewPhone, photoURL, photoDeleteURL }, { merge: true });
 
         toast({ title: 'Success', description: 'Customer updated successfully.' });
 
@@ -213,8 +213,8 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
-            <ScrollArea className="max-h-[calc(80vh-10rem)] pr-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col h-full overflow-hidden">
+            <ScrollArea className="flex-1 pr-6 -mr-6">
               <div className="space-y-4 py-4">
                 <div className="flex flex-col items-center gap-4">
                     <Avatar className="h-24 w-24">
@@ -317,7 +317,7 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
                 />
               </div>
             </ScrollArea>
-            <DialogFooter className="pt-4">
+            <DialogFooter className="pt-4 flex-shrink-0">
               <Button type="submit" disabled={loading} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground">
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {loading ? 'Saving...' : 'Save Customer'}
