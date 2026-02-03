@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, query, where, onSnapshot, doc, getDocs, orderBy, Timestamp } from 'firebase/compat/firestore';
-import { db, auth, app } from '@/lib/firebase';
+import { db, auth, app, firebase } from '@/lib/firebase';
 import { useAuth } from '@/components/AuthProvider';
 import { useRouter } from 'next/navigation';
 import type { Customer, Work, Payment, AppNotification, WorkStatus } from '@/lib/types';
@@ -22,7 +21,6 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { sendTelegramMessage } from '@/services/telegram';
 import { requestNotificationPermissionAndSaveToken, registerServiceWorker } from '@/lib/fcm-client';
-import { getMessaging, onMessage } from 'firebase/messaging';
 import BloodDonorList from '@/components/BloodDonorList';
 import { Badge } from '@/components/ui/badge';
 import UserAppLayout from '@/components/UserAppLayout';
@@ -99,9 +97,9 @@ export default function UserDashboard() {
         requestNotificationPermissionAndSaveToken(customer.id);
     }
     let unsubscribe: (() => void) | undefined;
-    if (app && 'Notification' in window && Notification.permission === 'granted') {
-        const messaging = getMessaging(app);
-        unsubscribe = onMessage(messaging, (payload) => {
+    if (app && 'Notification' in window && Notification.permission === 'granted' && app.messaging) {
+        const messaging = app.messaging();
+        unsubscribe = messaging.onMessage((payload) => {
             console.log('Foreground message received.', payload);
             toast({
                 title: payload.notification?.title,
@@ -115,7 +113,7 @@ export default function UserDashboard() {
   }, [customer, toast]);
 
   useEffect(() => {
-    if (authLoading) return;
+    if (authLoading || !db) return;
     if (!user || !user.email) {
       setLoading(false);
       return;
@@ -133,8 +131,8 @@ export default function UserDashboard() {
         }
 
         const customerPhone = userEmail.substring(3, userEmail.indexOf('@'));
-        const q = query(collection(db, 'customers'), where('phone', '==', customerPhone));
-        const querySnapshot = await getDocs(q);
+        const q = db.collection('customers').where('phone', '==', customerPhone);
+        const querySnapshot = await q.get();
 
         if (querySnapshot.empty) {
           setError('এই ফোন নম্বরের জন্য কোনো অ্যাকাউন্ট পাওয়া যায়নি। অনুগ্রহ করে সহায়তার জন্য যোগাযোগ করুন।');
@@ -145,30 +143,29 @@ export default function UserDashboard() {
         const customerDoc = querySnapshot.docs[0];
         const customerData = { id: customerDoc.id, ...customerDoc.data() } as Customer;
         
-        const unsubCustomer = onSnapshot(doc(db, 'customers', customerData.id), (doc) => {
+        const unsubCustomer = db.collection('customers').doc(customerData.id).onSnapshot((doc) => {
             setCustomer({ id: doc.id, ...doc.data() } as Customer);
         });
 
-        const worksQuery = query(collection(db, 'customers', customerData.id, 'works'), orderBy('date', 'desc'));
-        const unsubWorks = onSnapshot(worksQuery, (snapshot) => {
+        const worksQuery = db.collection('customers').doc(customerData.id).collection('works').orderBy('date', 'desc');
+        const unsubWorks = worksQuery.onSnapshot((snapshot) => {
           setWorks(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Work)));
         });
 
-        const paymentsQuery = query(collection(db, 'customers', customerData.id, 'payments'), orderBy('date', 'desc'));
-        const unsubPayments = onSnapshot(paymentsQuery, (snapshot) => {
+        const paymentsQuery = db.collection('customers').doc(customerData.id).collection('payments').orderBy('date', 'desc');
+        const unsubPayments = paymentsQuery.onSnapshot((snapshot) => {
           setPayments(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Payment)));
         });
 
         const sevenDaysAgo = new Date();
         sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-        const sevenDaysAgoTimestamp = Timestamp.fromDate(sevenDaysAgo);
+        const sevenDaysAgoTimestamp = firebase.firestore.Timestamp.fromDate(sevenDaysAgo);
 
-        const notificationsQuery = query(
-            collection(db, 'customers', customerData.id, 'notifications'),
-            where('timestamp', '>=', sevenDaysAgoTimestamp),
-            orderBy('timestamp', 'desc')
-        );
-        const unsubNotifications = onSnapshot(notificationsQuery, (snapshot) => {
+        const notificationsQuery = db.collection('customers').doc(customerData.id).collection('notifications')
+            .where('timestamp', '>=', sevenDaysAgoTimestamp)
+            .orderBy('timestamp', 'desc');
+
+        const unsubNotifications = notificationsQuery.onSnapshot((snapshot) => {
             const fetchedNotifications = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as AppNotification));
             setNotifications(fetchedNotifications);
         });

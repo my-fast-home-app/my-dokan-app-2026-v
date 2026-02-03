@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { collection, query, onSnapshot, where, deleteDoc, doc } from 'firebase/compat/firestore';
 import { db } from '@/lib/firebase';
 import type { BloodDonor } from '@/lib/types';
 import { useAuth } from './AuthProvider';
@@ -49,9 +48,9 @@ export default function BloodDonorList({ isReadOnly = false, adminId }: { isRead
     }
     setLoading(true);
     
-    const q = query(collection(db, 'blood_donors'), where('userId', '==', ownerId));
+    const q = db.collection('blood_donors').where('userId', '==', ownerId);
 
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+    const unsubscribe = q.onSnapshot((querySnapshot) => {
       const allDonors: BloodDonor[] = [];
       querySnapshot.forEach((doc) => {
         allDonors.push({ id: doc.id, ...doc.data() } as BloodDonor);
@@ -89,8 +88,8 @@ export default function BloodDonorList({ isReadOnly = false, adminId }: { isRead
   
   const handleDeleteDonor = async (donorId: string) => {
     setIsDeleting(donorId);
-    const donorRef = doc(db, "blood_donors", donorId);
-    deleteDoc(donorRef)
+    const donorRef = db.collection("blood_donors").doc(donorId);
+    donorRef.delete()
     .then(() => {
       toast({ title: "Success", description: "Donor deleted successfully." });
     })

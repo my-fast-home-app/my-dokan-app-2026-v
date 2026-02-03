@@ -4,8 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { db } from '@/lib/firebase';
-import { collection, addDoc, doc, setDoc, Timestamp } from 'firebase/compat/firestore';
+import { db, firebase } from '@/lib/firebase';
 import { useAuth } from './AuthProvider';
 import { Button } from '@/components/ui/button';
 import {
@@ -70,7 +69,7 @@ export default function BloodDonorForm({ children, donor, onSuccess }: BloodDono
   });
   
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    if (!user) {
+    if (!user || !db || !firebase) {
       toast({ title: 'Error', description: 'You must be logged in as an admin.', variant: 'destructive' });
       return;
     }
@@ -80,13 +79,13 @@ export default function BloodDonorForm({ children, donor, onSuccess }: BloodDono
       const donorData = {
         ...values,
         userId: user.uid,
-        lastDonationDate: Timestamp.fromDate(values.lastDonationDate),
+        lastDonationDate: firebase.firestore.Timestamp.fromDate(values.lastDonationDate),
       };
 
       if (donor) {
         // Edit existing donor
-        const donorRef = doc(db, 'blood_donors', donor.id);
-        setDoc(donorRef, donorData, { merge: true }).catch(async (serverError) => {
+        const donorRef = db.collection('blood_donors').doc(donor.id);
+        donorRef.set(donorData, { merge: true }).catch(async (serverError) => {
           const permissionError = new FirestorePermissionError({
             path: donorRef.path,
             operation: 'update',
@@ -97,8 +96,8 @@ export default function BloodDonorForm({ children, donor, onSuccess }: BloodDono
         toast({ title: 'Success', description: 'Donor updated successfully.' });
       } else {
         // Add new donor
-        const collectionRef = collection(db, 'blood_donors');
-        addDoc(collectionRef, donorData).catch(async (serverError) => {
+        const collectionRef = db.collection('blood_donors');
+        collectionRef.add(donorData).catch(async (serverError) => {
             const permissionError = new FirestorePermissionError({
                 path: collectionRef.path,
                 operation: 'create',

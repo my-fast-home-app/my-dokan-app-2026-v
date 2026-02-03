@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, onSnapshot, deleteDoc, doc } from 'firebase/compat/firestore';
 import { db } from '@/lib/firebase';
 import { type PersonalTransaction } from '@/lib/types';
 import { useAuth } from './AuthProvider';
@@ -45,12 +44,9 @@ export default function PersonalAccountManager() {
 
     if (activeTab === 'transactions') {
         setLoading(true);
-        const q = query(
-        collection(db, 'personal_transactions'),
-        where('userId', '==', user.uid)
-        );
+        const q = db.collection('personal_transactions').where('userId', '==', user.uid);
 
-        const unsubscribe = onSnapshot(q, (snapshot) => {
+        const unsubscribe = q.onSnapshot((snapshot) => {
         const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PersonalTransaction));
         data.sort((a, b) => b.date.toDate().getTime() - a.date.toDate().getTime());
         setTransactions(data);
@@ -109,8 +105,8 @@ export default function PersonalAccountManager() {
 
   const handleDelete = async (transactionId: string) => {
     setIsDeleting(transactionId);
-    const transactionRef = doc(db, 'personal_transactions', transactionId);
-    deleteDoc(transactionRef)
+    const transactionRef = db.collection('personal_transactions').doc(transactionId);
+    transactionRef.delete()
     .then(() => {
         toast({ title: 'Success', description: 'Transaction deleted.' });
     })

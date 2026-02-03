@@ -18,4 +18,4 @@ const app = isFirebaseConfigured ? (firebase.apps.length ? firebase.app() : fire
 const db = app ? firebase.firestore() : null;
 const auth = app ? firebase.auth() : null;
 
-export { app, db, auth };
+export { app, db, auth, firebase };

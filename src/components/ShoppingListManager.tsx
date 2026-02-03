@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp } from 'firebase/compat/firestore';
-import { db } from '@/lib/firebase';
+import { db, firebase } from '@/lib/firebase';
 import { type ShoppingListItem } from '@/lib/types';
 import { useAuth } from './AuthProvider';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
@@ -34,17 +33,14 @@ export default function ShoppingListManager() {
   });
 
   useEffect(() => {
-    if (!user) {
+    if (!user || !db) {
       setLoading(false);
       return;
     }
     setLoading(true);
-    const q = query(
-      collection(db, 'shopping_list'),
-      where('userId', '==', user.uid)
-    );
+    const q = db.collection('shopping_list').where('userId', '==', user.uid);
 
-    const unsubscribe = onSnapshot(q, (snapshot) => {
+    const unsubscribe = q.onSnapshot((snapshot) => {
       const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ShoppingListItem));
       data.sort((a, b) => b.createdAt.toDate().getTime() - a.createdAt.toDate().getTime());
       setItems(data);
@@ -70,15 +66,15 @@ export default function ShoppingListManager() {
   }, [items]);
 
   const handleAddItem = async (values: z.infer<typeof itemFormSchema>) => {
-    if (!user) return;
+    if (!user || !db || !firebase) return;
     const itemData = {
         userId: user.uid,
         item: values.item,
         isPurchased: false,
-        createdAt: Timestamp.now(),
+        createdAt: firebase.firestore.Timestamp.now(),
     };
-    const collectionRef = collection(db, 'shopping_list');
-    addDoc(collectionRef, itemData)
+    const collectionRef = db.collection('shopping_list');
+    collectionRef.add(itemData)
     .then(() => {
         form.reset();
     })
@@ -93,9 +89,10 @@ export default function ShoppingListManager() {
   };
 
   const toggleItemStatus = async (item: ShoppingListItem) => {
-    const itemRef = doc(db, 'shopping_list', item.id);
+    if (!db) return;
+    const itemRef = db.collection('shopping_list').doc(item.id);
     const updatedData = { isPurchased: !item.isPurchased };
-    updateDoc(itemRef, updatedData)
+    itemRef.update(updatedData)
     .catch((serverError) => {
         const permissionError = new FirestorePermissionError({
             path: itemRef.path,
@@ -107,8 +104,9 @@ export default function ShoppingListManager() {
   };
 
   const deleteItem = async (itemId: string) => {
-    const itemRef = doc(db, 'shopping_list', itemId);
-    deleteDoc(itemRef)
+    if (!db) return;
+    const itemRef = db.collection('shopping_list').doc(itemId);
+    itemRef.delete()
     .catch((serverError) => {
         const permissionError = new FirestorePermissionError({
             path: itemRef.path,

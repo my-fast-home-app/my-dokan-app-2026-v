@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, query, where, getDocs, Timestamp } from 'firebase/compat/firestore';
 import { db } from '@/lib/firebase';
 import type { Work, Payment } from '@/lib/types';
 import { useAuth } from './AuthProvider';
@@ -42,9 +41,9 @@ export default function MonthlyReport() {
 
     try {
       // 1. Fetch all customers for the user
-      const customersRef = collection(db, 'customers');
-      const customersQuery = query(customersRef, where('userId', '==', user.uid));
-      const customerSnapshot = await getDocs(customersQuery);
+      const customersRef = db.collection('customers');
+      const customersQuery = customersRef.where('userId', '==', user.uid);
+      const customerSnapshot = await customersQuery.get();
       
       const emptyStats = {
           totalBilled: 0,
@@ -63,8 +62,8 @@ export default function MonthlyReport() {
       }
 
       // 2. Fetch works and payments for each customer
-      const workPromises = customerSnapshot.docs.map(doc => getDocs(collection(doc.ref, 'works')));
-      const paymentPromises = customerSnapshot.docs.map(doc => getDocs(collection(doc.ref, 'payments')));
+      const workPromises = customerSnapshot.docs.map(doc => doc.ref.collection('works').get());
+      const paymentPromises = customerSnapshot.docs.map(doc => doc.ref.collection('payments').get());
 
       const worksSnapshots = await Promise.all(workPromises);
       const paymentsSnapshots = await Promise.all(paymentPromises);

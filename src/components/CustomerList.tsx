@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { collection, query, onSnapshot, where } from 'firebase/compat/firestore';
 import { db } from '@/lib/firebase';
 import type { Customer } from '@/lib/types';
 import { useAuth } from './AuthProvider';
@@ -27,8 +26,8 @@ export default function CustomerList() {
   useEffect(() => {
     if (!user) return;
     setLoading(true);
-    const q = query(collection(db, 'customers'), where('userId', '==', user.uid));
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+    const q = db.collection('customers').where('userId', '==', user.uid);
+    const unsubscribe = q.onSnapshot((querySnapshot) => {
       const customersData: Customer[] = [];
       querySnapshot.forEach((doc) => {
         customersData.push({ id: doc.id, ...doc.data() } as Customer);

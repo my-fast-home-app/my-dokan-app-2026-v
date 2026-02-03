@@ -4,8 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { db } from '@/lib/firebase';
-import { collection, doc, Timestamp, runTransaction, updateDoc } from 'firebase/compat/firestore';
+import { db, firebase } from '@/lib/firebase';
 import { useAuth } from './AuthProvider';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
@@ -60,36 +59,36 @@ export default function WorkForm({ children, customer, work, onSuccess }: WorkFo
   });
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    if (!user) return;
+    if (!user || !db || !firebase) return;
     setLoading(true);
 
     let newDueAmount = 0;
     let initialPaymentAmount = 0;
     let isNewWork = !work;
 
-    runTransaction(db, async (transaction) => {
-        const customerRef = doc(db, 'customers', customer.id);
+    db.runTransaction(async (transaction) => {
+        const customerRef = db.collection('customers').doc(customer.id);
         const customerDoc = await transaction.get(customerRef);
 
-        if (!customerDoc.exists()) {
+        if (!customerDoc.exists) {
             throw "Customer does not exist!";
         }
 
-        const currentData = customerDoc.data();
+        const currentData = customerDoc.data()!;
         
         const { paidAmount, ...workValues } = values;
         initialPaymentAmount = paidAmount ?? 0;
 
         const workData = {
             ...workValues,
-            date: Timestamp.fromDate(values.date),
+            date: firebase.firestore.Timestamp.fromDate(values.date),
             userId: user.uid,
             customerId: customer.id,
         };
 
         if (work) {
             // Editing existing work
-            const workRef = doc(db, 'customers', customer.id, 'works', work.id);
+            const workRef = db.collection('customers').doc(customer.id).collection('works').doc(work.id);
             const newTotalBilled = currentData.totalBilled - work.amount + values.amount;
             
             transaction.set(workRef, workData);
@@ -102,7 +101,7 @@ export default function WorkForm({ children, customer, work, onSuccess }: WorkFo
 
         } else {
             // Adding new work
-            const workRef = doc(collection(db, 'customers', customer.id, 'works'));
+            const workRef = db.collection('customers').doc(customer.id).collection('works').doc();
             
             const newTotalBilled = currentData.totalBilled + values.amount;
             let newTotalPaid = currentData.totalPaid;
@@ -110,11 +109,11 @@ export default function WorkForm({ children, customer, work, onSuccess }: WorkFo
             transaction.set(workRef, workData);
 
             if (initialPaymentAmount > 0) {
-                const paymentRef = doc(collection(db, 'customers', customer.id, 'payments'));
+                const paymentRef = db.collection('customers').doc(customer.id).collection('payments').doc();
                 newTotalPaid += initialPaymentAmount;
                 transaction.set(paymentRef, {
                     amount: initialPaymentAmount,
-                    date: Timestamp.fromDate(values.date),
+                    date: firebase.firestore.Timestamp.fromDate(values.date),
                     note: `Initial payment for: ${values.title}`,
                     userId: user.uid,
                     customerId: customer.id,

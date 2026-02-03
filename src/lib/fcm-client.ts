@@ -1,31 +1,29 @@
 'use client';
-import { getMessaging, getToken } from 'firebase/messaging';
-import { app, db } from './firebase';
-import { doc, setDoc, arrayUnion } from 'firebase/compat/firestore';
+import { app, db, firebase } from './firebase';
 
 export const requestNotificationPermissionAndSaveToken = async (customerId: string) => {
-    if (!app || !db || typeof window === 'undefined' || !('Notification' in window)) {
+    if (!app || !db || typeof window === 'undefined' || !('Notification' in window) || !app.messaging || !firebase) {
         console.log('Firebase not initialized or notifications not supported.');
         return;
     }
 
-    const messaging = getMessaging(app);
+    const messaging = app.messaging();
 
     try {
         const permission = await Notification.requestPermission();
         if (permission === 'granted') {
             console.log('Notification permission granted.');
-            const currentToken = await getToken(messaging, {
+            const currentToken = await messaging.getToken({
                 vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
             });
             if (currentToken) {
                 console.log('FCM Token:', currentToken);
                 // Save the token to Firestore
-                const customerRef = doc(db, 'customers', customerId);
+                const customerRef = db.collection('customers').doc(customerId);
                 // Use setDoc with merge: true to prevent an error if the document
                 // was deleted between the time the page loaded and this function was called.
-                await setDoc(customerRef, {
-                    fcmTokens: arrayUnion(currentToken),
+                await customerRef.set({
+                    fcmTokens: firebase.firestore.FieldValue.arrayUnion(currentToken),
                 }, { merge: true });
                 console.log('FCM token saved for customer:', customerId);
             } else {

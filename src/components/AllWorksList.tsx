@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/compat/firestore';
 import { db } from '@/lib/firebase';
 import { type Work, type WorkStatus, type Payment, workStatuses } from '@/lib/types';
 import { useAuth } from './AuthProvider';
@@ -38,9 +37,9 @@ export default function AllWorksList() {
     const fetchAllData = async () => {
       setLoading(true);
       try {
-        const customersRef = collection(db, 'customers');
-        const customersQuery = query(customersRef, where('userId', '==', user.uid));
-        const customerSnapshot = await getDocs(customersQuery);
+        const customersRef = db.collection('customers');
+        const customersQuery = customersRef.where('userId', '==', user.uid);
+        const customerSnapshot = await customersQuery.get();
         
         const customerMap = new Map<string, string>();
         customerSnapshot.forEach(doc => {
@@ -54,10 +53,10 @@ export default function AllWorksList() {
         }
 
         const workPromises = customerSnapshot.docs.map(customerDoc => 
-            getDocs(collection(db, 'customers', customerDoc.id, 'works'))
+            db.collection('customers').doc(customerDoc.id).collection('works').get()
         );
         const paymentPromises = customerSnapshot.docs.map(customerDoc => 
-            getDocs(collection(db, 'customers', customerDoc.id, 'payments'))
+            db.collection('customers').doc(customerDoc.id).collection('payments').get()
         );
         
         const [workSnapshotsByCustomer, paymentSnapshotsByCustomer] = await Promise.all([
@@ -124,10 +123,10 @@ export default function AllWorksList() {
   }, [works]);
   
   const handleStatusChange = async (workId: string, customerId: string, newStatus: WorkStatus) => {
-    const workRef = doc(db, 'customers', customerId, 'works', workId);
+    const workRef = db.collection('customers').doc(customerId).collection('works').doc(workId);
     const updatedData = { status: newStatus };
     
-    updateDoc(workRef, updatedData)
+    workRef.update(updatedData)
     .then(() => {
         setWorks(currentWorks => currentWorks.map(w => 
             w.id === workId ? { ...w, status: newStatus } : w

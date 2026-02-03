@@ -5,7 +5,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { db, auth } from '@/lib/firebase';
-import { collection, doc, setDoc } from 'firebase/compat/firestore';
 import { useAuth } from './AuthProvider';
 import { Button } from '@/components/ui/button';
 import {
@@ -151,11 +150,11 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
             }
         }
         
-        const customerRef = doc(db, 'customers', customer.id);
+        const customerRef = db.collection('customers').doc(customer.id);
         const { password, phone, photo, ...otherData } = values;
         const customerUpdateData = { ...otherData, phone: cleanedNewPhone, photoURL, photoDeleteURL };
 
-        setDoc(customerRef, customerUpdateData, { merge: true }).catch(async (serverError) => {
+        customerRef.set(customerUpdateData, { merge: true }).catch(async (serverError) => {
             const permissionError = new FirestorePermissionError({
                 path: customerRef.path,
                 operation: 'update',
@@ -188,8 +187,8 @@ export default function CustomerForm({ children, customer, onSuccess }: Customer
           dueAmount: 0,
         };
 
-        const customerRef = doc(db, 'customers', newCustomerId);
-        setDoc(customerRef, newCustomerData).catch(async (serverError) => {
+        const customerRef = db.collection('customers').doc(newCustomerId);
+        customerRef.set(newCustomerData).catch(async (serverError) => {
             const permissionError = new FirestorePermissionError({
                 path: customerRef.path,
                 operation: 'create',

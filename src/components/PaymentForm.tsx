@@ -4,8 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { db } from '@/lib/firebase';
-import { collection, doc, Timestamp, runTransaction } from 'firebase/compat/firestore';
+import { db, firebase } from '@/lib/firebase';
 import { useAuth } from './AuthProvider';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
@@ -53,37 +52,37 @@ export default function PaymentForm({ children, customer, payment, onSuccess }: 
   });
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    if (!user) return;
+    if (!user || !db || !firebase) return;
     setLoading(true);
     
     let newDueAmount = 0;
     let newTotalPaid = 0;
 
-    runTransaction(db, async (transaction) => {
-        const customerRef = doc(db, 'customers', customer.id);
+    db.runTransaction(async (transaction) => {
+        const customerRef = db.collection('customers').doc(customer.id);
         const customerDoc = await transaction.get(customerRef);
 
-        if (!customerDoc.exists()) {
+        if (!customerDoc.exists) {
             throw "Customer does not exist!";
         }
         
-        const currentData = customerDoc.data();
+        const currentData = customerDoc.data()!;
         let calculatedTotalPaid = currentData.totalPaid;
         const paymentData = {
             ...values,
-            date: Timestamp.fromDate(values.date),
+            date: firebase.firestore.Timestamp.fromDate(values.date),
             userId: user.uid,
             customerId: customer.id,
         };
 
         if (payment) {
             // Editing existing payment
-            const paymentRef = doc(db, 'customers', customer.id, 'payments', payment.id);
+            const paymentRef = db.collection('customers').doc(customer.id).collection('payments').doc(payment.id);
             calculatedTotalPaid = currentData.totalPaid - payment.amount + values.amount;
             transaction.set(paymentRef, paymentData);
         } else {
             // Adding new payment
-            const paymentRef = doc(collection(db, 'customers', customer.id, 'payments'));
+            const paymentRef = db.collection('customers').doc(customer.id).collection('payments').doc();
             calculatedTotalPaid = currentData.totalPaid + values.amount;
             transaction.set(paymentRef, paymentData);
         }

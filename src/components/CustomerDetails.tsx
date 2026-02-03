@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { doc, onSnapshot, collection, query, orderBy, deleteDoc, runTransaction } from 'firebase/compat/firestore';
 import { db } from '@/lib/firebase';
 import { type Customer, type Work, type Payment, type WorkStatus } from '@/lib/types';
 import { useAuth } from './AuthProvider';
@@ -64,9 +63,9 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
     if (!user) return;
     setLoading(true);
 
-    const customerDocRef = doc(db, 'customers', customerId);
-    const unsubCustomer = onSnapshot(customerDocRef, (doc) => {
-      if (doc.exists() && doc.data().userId === user.uid) {
+    const customerDocRef = db.collection('customers').doc(customerId);
+    const unsubCustomer = customerDocRef.onSnapshot((doc) => {
+      if (doc.exists && doc.data()?.userId === user.uid) {
         setCustomer({ id: doc.id, ...doc.data() } as Customer);
       } else {
         toast({ title: "Error", description: "Customer not found or access denied.", variant: "destructive" });
@@ -82,8 +81,8 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
         setLoading(false);
     });
 
-    const worksQuery = query(collection(db, 'customers', customerId, 'works'), orderBy('date', 'desc'));
-    const unsubWorks = onSnapshot(worksQuery, (snapshot) => {
+    const worksQuery = db.collection('customers').doc(customerId).collection('works').orderBy('date', 'desc');
+    const unsubWorks = worksQuery.onSnapshot((snapshot) => {
       setWorks(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Work)));
     }, (error) => {
         const permissionError = new FirestorePermissionError({
@@ -93,8 +92,8 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
         errorEmitter.emit('permission-error', permissionError);
     });
 
-    const paymentsQuery = query(collection(db, 'customers', customerId, 'payments'), orderBy('date', 'desc'));
-    const unsubPayments = onSnapshot(paymentsQuery, (snapshot) => {
+    const paymentsQuery = db.collection('customers').doc(customerId).collection('payments').orderBy('date', 'desc');
+    const unsubPayments = paymentsQuery.onSnapshot((snapshot) => {
       setPayments(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Payment)));
     }, (error) => {
         const permissionError = new FirestorePermissionError({
@@ -137,17 +136,17 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
 
   const handleDeleteWork = async (work: Work) => {
     if (!customer) return;
-    const workRef = doc(db, 'customers', customerId, 'works', work.id);
-    const customerRef = doc(db, 'customers', customerId);
+    const workRef = db.collection('customers').doc(customerId).collection('works').doc(work.id);
+    const customerRef = db.collection('customers').doc(customerId);
 
-    runTransaction(db, async (transaction) => {
+    db.runTransaction(async (transaction) => {
         const customerDoc = await transaction.get(customerRef);
-        if (!customerDoc.exists()) {
+        if (!customerDoc.exists) {
             throw "Customer does not exist!";
         }
         
-        const newTotalBilled = customerDoc.data().totalBilled - work.amount;
-        const newDueAmount = newTotalBilled - customerDoc.data().totalPaid;
+        const newTotalBilled = customerDoc.data()!.totalBilled - work.amount;
+        const newDueAmount = newTotalBilled - customerDoc.data()!.totalPaid;
 
         transaction.delete(workRef);
         transaction.update(customerRef, {
@@ -170,17 +169,17 @@ export default function CustomerDetails({ customerId }: { customerId: string }) 
 
   const handleDeletePayment = async (payment: Payment) => {
     if (!customer) return;
-    const paymentRef = doc(db, 'customers', customerId, 'payments', payment.id);
-    const customerRef = doc(db, 'customers', customerId);
+    const paymentRef = db.collection('customers').doc(customerId).collection('payments').doc(payment.id);
+    const customerRef = db.collection('customers').doc(customerId);
     
-    runTransaction(db, async (transaction) => {
+    db.runTransaction(async (transaction) => {
         const customerDoc = await transaction.get(customerRef);
-        if (!customerDoc.exists()) {
+        if (!customerDoc.exists) {
             throw "Customer does not exist!";
         }
 
-        const newTotalPaid = customerDoc.data().totalPaid - payment.amount;
-        const newDueAmount = customerDoc.data().totalBilled - newTotalPaid;
+        const newTotalPaid = customerDoc.data()!.totalPaid - payment.amount;
+        const newDueAmount = customerDoc.data()!.totalBilled - newTotalPaid;
         
         transaction.delete(paymentRef);
         transaction.update(customerRef, {

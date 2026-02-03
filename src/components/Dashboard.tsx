@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { collection, query, onSnapshot, where, getDocs } from 'firebase/compat/firestore';
 import { db } from '@/lib/firebase';
 import type { Customer, Payment, Work } from '@/lib/types';
 import { useAuth } from './AuthProvider';
@@ -26,15 +25,15 @@ export default function Dashboard() {
   const [isTestingReminders, setIsTestingReminders] = useState(false);
 
   useEffect(() => {
-    if (!user) {
+    if (!user || !db) {
         setLoading(false);
         return;
     }
 
     setLoading(true);
-    const q = query(collection(db, 'customers'), where('userId', '==', user.uid));
+    const q = db.collection('customers').where('userId', '==', user.uid);
     
-    const unsubscribe = onSnapshot(q, async (querySnapshot) => {
+    const unsubscribe = q.onSnapshot(async (querySnapshot) => {
       const customersData: Customer[] = [];
       querySnapshot.forEach((doc) => {
         customersData.push({ id: doc.id, ...doc.data() } as Customer);
@@ -42,8 +41,8 @@ export default function Dashboard() {
       setCustomers(customersData);
 
       if (customersData.length > 0) {
-        const paymentPromises = customersData.map(c => getDocs(collection(db, 'customers', c.id, 'payments')));
-        const workPromises = customersData.map(c => getDocs(collection(db, 'customers', c.id, 'works')));
+        const paymentPromises = customersData.map(c => db.collection('customers').doc(c.id).collection('payments').get());
+        const workPromises = customersData.map(c => db.collection('customers').doc(c.id).collection('works').get());
         
         const [paymentSnapshotsByCustomer, workSnapshotsByCustomer] = await Promise.all([
             Promise.all(paymentPromises),

@@ -4,8 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { db } from '@/lib/firebase';
-import { collection, doc, Timestamp, addDoc, setDoc } from 'firebase/compat/firestore';
+import { db, firebase } from '@/lib/firebase';
 import { useAuth } from './AuthProvider';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
@@ -52,7 +51,7 @@ export default function PersonalTransactionForm({ children, type, transaction, o
   });
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    if (!user) {
+    if (!user || !db || !firebase) {
       toast({ title: 'Error', description: 'You must be logged in.', variant: 'destructive' });
       return;
     }
@@ -63,13 +62,13 @@ export default function PersonalTransactionForm({ children, type, transaction, o
         ...values,
         type,
         userId: user.uid,
-        date: Timestamp.fromDate(values.date),
+        date: firebase.firestore.Timestamp.fromDate(values.date),
       };
 
       if (transaction) {
         // Edit existing transaction
-        const transactionRef = doc(db, 'personal_transactions', transaction.id);
-        setDoc(transactionRef, dataToSave, { merge: true }).catch(async (serverError) => {
+        const transactionRef = db.collection('personal_transactions').doc(transaction.id);
+        transactionRef.set(dataToSave, { merge: true }).catch(async (serverError) => {
             const permissionError = new FirestorePermissionError({
                 path: transactionRef.path,
                 operation: 'update',
@@ -80,8 +79,8 @@ export default function PersonalTransactionForm({ children, type, transaction, o
         toast({ title: 'Success', description: 'Transaction updated successfully.' });
       } else {
         // Add new transaction
-        const collectionRef = collection(db, 'personal_transactions');
-        addDoc(collectionRef, dataToSave).catch(async (serverError) => {
+        const collectionRef = db.collection('personal_transactions');
+        collectionRef.add(dataToSave).catch(async (serverError) => {
             const permissionError = new FirestorePermissionError({
                 path: collectionRef.path,
                 operation: 'create',

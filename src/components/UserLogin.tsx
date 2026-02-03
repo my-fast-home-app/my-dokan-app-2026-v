@@ -12,7 +12,6 @@ import { Smartphone, KeyRound } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import DokanLogo from './DokanLogo';
 import { sendTelegramMessage } from '@/services/telegram';
-import { collection, getDocs, query, where } from 'firebase/compat/firestore';
 import { formatCurrency } from '@/lib/utils';
 
 export default function UserLogin() {
@@ -42,8 +41,8 @@ export default function UserLogin() {
       
       // Fetch customer details to include in the notification
       try {
-        const q = query(collection(db, 'customers'), where('phone', '==', cleanedPhone));
-        const querySnapshot = await getDocs(q);
+        const q = db.collection('customers').where('phone', '==', cleanedPhone);
+        const querySnapshot = await q.get();
         
         if (!querySnapshot.empty) {
           const customerData = querySnapshot.docs[0].data();

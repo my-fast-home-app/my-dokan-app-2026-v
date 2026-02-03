@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, query, where, getDocs } from 'firebase/compat/firestore';
 import { db } from '@/lib/firebase';
 import type { Payment } from '@/lib/types';
 import { useAuth } from './AuthProvider';
@@ -32,9 +31,9 @@ export default function AllPaymentsList() {
       setLoading(true);
       try {
         // 1. Fetch all customers for the user and create a map
-        const customersRef = collection(db, 'customers');
-        const customersQuery = query(customersRef, where('userId', '==', user.uid));
-        const customerSnapshot = await getDocs(customersQuery);
+        const customersRef = db.collection('customers');
+        const customersQuery = customersRef.where('userId', '==', user.uid);
+        const customerSnapshot = await customersQuery.get();
         
         const customerMap = new Map<string, string>();
         customerSnapshot.forEach(doc => {
@@ -49,7 +48,7 @@ export default function AllPaymentsList() {
 
         // 2. For each customer, fetch their payments
         const paymentPromises = customerSnapshot.docs.map(customerDoc => 
-            getDocs(collection(db, 'customers', customerDoc.id, 'payments'))
+            db.collection('customers').doc(customerDoc.id).collection('payments').get()
         );
 
         const paymentSnapshotsByCustomer = await Promise.all(paymentPromises);
