@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import { collection, query, where, onSnapshot, doc, getDocs, orderBy, Timestamp } from 'firebase/compat/firestore';
 import { db, auth, app } from '@/lib/firebase';
 import { useAuth } from '@/components/AuthProvider';
-import { signOut, updatePassword } from 'firebase/compat/auth';
 import { useRouter } from 'next/navigation';
 import type { Customer, Work, Payment, AppNotification, WorkStatus } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -199,7 +198,7 @@ export default function UserDashboard() {
       } else if (user) {
         await sendTelegramMessage(`*👋 গ্রাহক লগআউট*\n\nএকজন গ্রাহক (\`${user.email}\`) এইমাত্র সিস্টেম থেকে লগআউট করেছেন।`);
       }
-      await signOut(auth);
+      await auth.signOut();
     }
     router.push('/login');
   };
@@ -210,7 +209,7 @@ export default function UserDashboard() {
       return;
     }
     try {
-      await updatePassword(user, values.newPassword);
+      await user.updatePassword(values.newPassword);
       toast({ title: 'সফল', description: 'আপনার পাসওয়ার্ড আপডেট করা হয়েছে।' });
       const message = `*🔑 পাসওয়ার্ড পরিবর্তন*\n\n*👤 নাম:* ${customer.name}\n*📞 ফোন:* \`+88${customer.phone}\`\n\nএই গ্রাহক এইমাত্র তার পাসওয়ার্ড পরিবর্তন করেছেন।`;
       await sendTelegramMessage(message);

@@ -1,10 +1,9 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { onAuthStateChanged, User } from 'firebase/compat/auth';
+import type { User } from 'firebase/compat/app';
 import { auth } from '@/lib/firebase';
 import { usePathname, useRouter } from 'next/navigation';
-import AppLayout from './AppLayout'; // Admin layout
 
 interface AuthContextType {
   user: User | null;
@@ -26,7 +25,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setLoading(false);
       return;
     }
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    const unsubscribe = auth.onAuthStateChanged((user) => {
       setUser(user);
       if (user) {
         const providerId = user.providerData[0]?.providerId;

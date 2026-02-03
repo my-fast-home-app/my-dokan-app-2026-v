@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { signInWithEmailAndPassword } from 'firebase/compat/auth';
 import { auth, db } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,7 +38,7 @@ export default function UserLogin() {
     const formattedEmail = `+88${cleanedPhone}@customer.lekhajokha`;
 
     try {
-      await signInWithEmailAndPassword(auth, formattedEmail, password);
+      await auth.signInWithEmailAndPassword(formattedEmail, password);
       
       // Fetch customer details to include in the notification
       try {

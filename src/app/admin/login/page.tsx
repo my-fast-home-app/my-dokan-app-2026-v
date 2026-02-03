@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { signInWithEmailAndPassword } from 'firebase/compat/auth';
 import { auth } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,7 +23,7 @@ export default function AdminLoginPage() {
     setLoading(true);
     try {
       if (!auth) throw new Error("Firebase Auth is not initialized.");
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const userCredential = await auth.signInWithEmailAndPassword(email, password);
       const user = userCredential.user;
       await sendTelegramMessage(`*🔐 অ্যাডমিন লগইন (ইমেইল)*\n\nএকজন অ্যাডমিন এইমাত্র সিস্টেমে লগইন করেছেন:\n*✉️ ইমেইল:* \`${user.email}\``);
       router.push('/admin');

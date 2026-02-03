@@ -15,7 +15,6 @@ import {
 import { usePathname, useRouter } from 'next/navigation';
 import { LayoutDashboard, LogOut, UserPlus, Users, BellRing, Briefcase, Banknote, LineChart, Droplet, Wallet } from 'lucide-react';
 import { useAuth } from './AuthProvider';
-import { signOut } from 'firebase/compat/auth';
 import { auth } from '@/lib/firebase';
 import { Button } from './ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
@@ -35,9 +34,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (auth && user) {
       const message = `*👋 অ্যাডমিন লগআউট*\n\nএকজন অ্যাডমিন এইমাত্র সিস্টেম থেকে লগআউট করেছেন:\n*✉️ ইমেইল:* \`${user.email}\``;
       await sendTelegramMessage(message);
-      await signOut(auth);
+      await auth.signOut();
     } else if (auth) {
-      await signOut(auth);
+      await auth.signOut();
     }
     router.push('/admin/login');
   };
