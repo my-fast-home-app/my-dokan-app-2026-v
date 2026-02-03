@@ -49,12 +49,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
 
     const isRootPage = pathname === '/';
-    const isUserLoginPage = pathname === '/login';
-    const isAdminLoginPage = pathname === '/admin/login';
-    const isUserDashboard = pathname.startsWith('/dashboard');
+    const isLoginPage = pathname.startsWith('/login') || pathname.startsWith('/admin/login');
 
     // Allow access to login pages and root (which handles its own redirects)
-    if (!user && !isUserLoginPage && !isAdminLoginPage && !isRootPage) {
+    if (!user && !isLoginPage && !isRootPage) {
       router.push('/login');
       return;
     }
@@ -62,19 +60,19 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     if (user) {
       if (isAdmin) {
         // If admin is on a user page, redirect to admin dashboard.
-        if (isUserLoginPage || isUserDashboard) {
+        if (pathname.startsWith('/login') || pathname.startsWith('/dashboard')) {
           router.push('/admin');
         }
       } else { // is a normal user
         // If user is on an admin page, redirect to user dashboard
-        if (isAdminLoginPage || pathname.startsWith('/admin')) {
+        if (pathname.startsWith('/admin')) {
           router.push('/dashboard');
         }
       }
     }
   }, [user, loading, pathname, router, auth, isAdmin]);
 
-  if (loading || (!user && !pathname.startsWith('/login') && !pathname.startsWith('/admin/login') && pathname !== '/' && !!auth)) {
+  if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background">
         <div className="w-16 h-16 border-4 border-primary border-solid border-t-transparent rounded-full animate-spin"></div>
@@ -82,11 +80,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     );
   }
 
-  const isLoginPage = pathname === '/login' || pathname === '/admin/login';
-
   return (
     <AuthContext.Provider value={{ user, loading, isAdmin }}>
-      {isLoginPage ? children : children}
+      {children}
     </AuthContext.Provider>
   );
 };
