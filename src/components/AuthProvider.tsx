@@ -72,14 +72,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [user, loading, pathname, router, auth, isAdmin]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-background">
-        <div className="w-16 h-16 border-4 border-primary border-solid border-t-transparent rounded-full animate-spin"></div>
-      </div>
-    );
-  }
-
   return (
     <AuthContext.Provider value={{ user, loading, isAdmin }}>
       {children}
